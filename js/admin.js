@@ -14,7 +14,7 @@ const imgsListOf = q => Array.isArray(q.img) ? q.img.filter(Boolean) : (typeof q
 const oisListOf = (q, n) => { const a = Array.isArray(q.oi) ? q.oi : []; const out = []; for (let i = 0; i < n; i++) out.push(typeof a[i] === 'string' ? a[i] : ''); return out; };
 const PAGE = 20;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const enc = p => p.split('/').map(encodeURIComponent).join('/');
+const enc = p => /^(data|db):/.test(p) ? p : p.split('/').map(encodeURIComponent).join('/');
 const norm = s => String(s).toLowerCase().replace(/ə/g, 'e').replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g');
 const nice = n => { n = n.replace(/^Sıravi heyət\s*-\s*/i, '').replace(/\s+imtahan mövzuları üzrə nümunəvi suallar$/i, '').trim(); return n.charAt(0).toLocaleUpperCase('az') + n.slice(1); };
 const toast = m => window.AppToast && window.AppToast(m);
@@ -66,6 +66,7 @@ function open() {
   renderMain();
 }
 function close(fromPop) {
+  if (window.Notice) setTimeout(window.Notice.check, 0);
   if (liveClose) { try { liveClose(); } catch (e) {} liveClose = null; }
   tipHide(); tipEl = null;
   if (fromPop !== true && history.state && history.state.adm) { window.__admClosing = true; try { history.back(); } catch (e) { window.__admClosing = false; } }
@@ -479,7 +480,7 @@ async function readJSON(input) {
   toast('Fayl oxuna bilmədi: JSON formatı yanlışdır.'); return null;
 }
 /* Bütün admin dəyişiklikləri: bərpa üçün tam vəziyyət + oxunaqlı siyahı */
-function exportChanges() {
+async function exportChanges() {
   if (!synced()) return;
   const changes = [];
   topicList().forEach(x => Store.adminList(x.t).forEach(q => {
@@ -488,7 +489,11 @@ function exportChanges() {
     const base = q.edited && Store.original(q.id);
     changes.push({ section: CATN[x.c.id], topic: x.name, type, current: toEntry(q), ...(base ? { original: toEntry(base) } : {}) });
   }));
-  saveFile(`deyisiklikler-${today()}.json`, { ...JSON.parse(Store.exportJSON()), exportedAt: new Date().toISOString(), summary: Store.counts(), changes });
+  const images = {};
+  for (const ref of new Set(Store.exportJSON().match(/db:[\w-]+/g) || [])) {
+    try { images[ref.slice(3)] = await window.Media.get(ref.slice(3)); } catch (e) { toast('Bir şəkil nüsxəyə düşmədi.'); }
+  }
+  saveFile(`deyisiklikler-${today()}.json`, { ...JSON.parse(Store.exportJSON()), exportedAt: new Date().toISOString(), summary: Store.counts(), changes, images });
   toast(`${changes.length} sual dəyişikliyi və parametrlər endirildi.`);
 }
 
@@ -609,7 +614,7 @@ function editor(q, tid) {
   if (!noAns && !(a >= 0 && a < rows.length)) a = rows.length ? 0 : -1;
   let qText = q ? q.q : '';
   let ansText = q && typeof q.answer === 'string' ? q.answer : '';
-  const qImgs = q ? imgsListOf(q) : [];
+  let imgs = q ? imgsListOf(q) : [], imgDirty = false;
   const m = $('#adm-mdl');
 
   const sync = () => {
@@ -641,7 +646,9 @@ function editor(q, tid) {
       <h3>${isNew ? 'Yeni sual' : 'Sualı redaktə et'}</h3><div class="note">${esc(nice(topic.name))}${!isNew ? ' · ' + esc(q.id) : ''}</div>
       ${kindBar}
       <label class="f">Sual mətni<textarea id="eq" rows="4">${esc(qText)}</textarea></label>
-      ${qImgs.length ? `<div class="qimgs ed-qimgs">${qImgs.map(s => `<img src="${enc(s)}" alt="">`).join('')}</div><p class="note">Sualın şəkli dəyişdirilmir.</p>` : ''}
+      <div class="f">Sualın şəkli</div>
+      <div class="ed-imgs">${imgs.map((s, i) => `<figure><img src="${enc(s)}" alt="Sual şəkli"><figcaption><label class="btn sm">Dəyiş<input type="file" accept="image/*" data-up="${i}" hidden></label><button type="button" class="btn sm dng" data-ir="${i}">Sil</button></figcaption></figure>`).join('')}
+      <label class="btn sm ed-up">Şəkil yüklə<input type="file" accept="image/*" data-up="${imgs.length}" hidden></label></div>
       ${midHtml}
       <div class="err" id="er" hidden></div>
       <div class="row end">
@@ -661,6 +668,11 @@ function editor(q, tid) {
       }
       draw();
     });
+    m.querySelectorAll('[data-up]').forEach(inp => inp.onchange = async () => {
+      const file = inp.files[0]; if (!file) return;
+      try { const data = await window.Media.compress(file); sync(); imgs[+inp.dataset.up] = data; imgDirty = true; draw(); } catch (e) { err(e.message); }
+    });
+    m.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => { sync(); imgs.splice(+b.dataset.ir, 1); imgDirty = true; draw(); });
     const anEl = $('#anone', m);
     if (anEl) anEl.onchange = () => { sync(); if (!noAns && !(a >= 0 && a < rows.length)) a = 0; draw(); };
     $('#cl', m).onclick = () => { m.innerHTML = ''; };
@@ -709,9 +721,10 @@ function editor(q, tid) {
       payload = { q: text, kind: 'mcq', o, a: fa };
       if (oiArr.some(x => x)) payload.oi = oiArr;
     }
-    if (!q || q.custom) payload.img = q ? imgsListOf(q) : [];
     const btn = $('#sv', m); btn.disabled = true;
     try {
+      for (let i = 0; i < imgs.length; i++) if (imgs[i].startsWith('data:')) imgs[i] = await window.Media.put(imgs[i]);
+      if (imgDirty || !q || q.custom) { payload.img = imgs; if (!imgs.length) payload.noImg = true; }
       if (isNew) await Store.saveCustom(tid, Store.newCustomId(), Object.assign({ hidden: false }, payload));
       else if (q.custom) await Store.saveCustom(tid, q.id, Object.assign({ hidden: q.hidden }, payload));
       else await Store.saveQuestion(q.id, payload);
@@ -736,7 +749,7 @@ function backup(am) {
     /* tanınmayan fayl bütün dəyişiklikləri silməsin */
     if (!['settings', 'overrides', 'hidden', 'custom', 'sound', 'notice'].some(k => k in raw)) return toast('Bu fayl ehtiyat nüsxə deyil.');
     if (!confirm('Cari dəyişikliklər fayldakı məlumatla əvəz olunsun?')) return;
-    try { await Store.importJSON(raw); toast('Ehtiyat nüsxə bərpa olundu.'); } catch (er) { toast(er.message); }
+    try { for (const [id, v] of Object.entries(raw.images || {})) await window.Media.put(v, id).catch(() => {}); await Store.importJSON(raw); toast('Ehtiyat nüsxə bərpa olundu.'); } catch (er) { toast(er.message); }
   };
   $('#br').onclick = async () => { if (!confirm('Bütün admin dəyişiklikləri silinsin?')) return; try { await Store.resetAll(); toast('Bütün dəyişikliklər sıfırlandı.'); } catch (e) { toast(e.message); } };
 }
@@ -854,7 +867,8 @@ function notice(am) {
   const N = window.Notice, cur = Store.notice;
   if (!N) { am.innerHTML = '<h1>Notice to Mariners</h1><p class="empty">Modul yüklənməyib.</p>'; return; }
   const draft = { kind: cur ? cur.kind : 'info', title: cur ? cur.title : '', text: cur ? cur.text : '' };
-  am.innerHTML = `<h1>Notice to Mariners</h1><p class="sub">Yazdığınız məlumat sayta <b>ilk dəfə daxil olan hər kəsə</b> dənizçi bildirişi kimi göstərilir. “Təsdiq edirəm” düyməsindən sonra həmin cihazda bir daha görünmür.</p>
+  am.innerHTML = `<h1>Notice to Mariners</h1><p class="sub">Yazdığınız məlumat <b>aktiv olanlar daxil bütün istifadəçilərə</b> dərhal məcburi pəncərə kimi göstərilir. Təsdiq edilənə qədər sayt bağlı qalır.</p>
+  <div class="card a-row big"><div><b>Restart All</b><span>Saytda aktiv olan bütün istifadəçilərin səhifəsini yenidən yükləyir</span></div><button class="btn dng" id="nt-rs">Restart All</button></div>
   <div class="card a-sync ${cur ? 'ok' : 'warn'}" id="nt-state"></div>
   <div class="nt-grid">
     <div class="card nt-form">
@@ -877,6 +891,15 @@ function notice(am) {
     $a('#nt-pv').innerHTML = (draft.title.trim() || draft.text.trim()) ? N.card({ id: cur ? cur.id : 'abc', kind: draft.kind, title: draft.title.trim(), text: draft.text, ts: cur ? cur.ts : Date.now() }, true) : '<p class="empty">Başlıq və mətn yazdıqca önbaxış burada görünəcək.</p>';
   };
   state(); prev();
+  if (cur && Store.remote) firebase.database().ref(`${(window.APP_CONFIG || {}).statsPath || 'exam_stats'}/ack/${cur.id}`).once('value').then(s => {
+    const el = $a('#nt-state p'); if (el) el.textContent += ` Təsdiq edən cihaz: ${s.numChildren()}.`;
+  }).catch(() => {});
+  $a('#nt-rs').onclick = async () => {
+    if (!confirm('Bütün aktiv istifadəçilərin səhifəsi yenidən yüklənəcək. Davam edən imtahanlar sıfırlana bilər. Davam edilsin?')) return;
+    const b = $a('#nt-rs'); b.disabled = true;
+    try { await Store.restartAll(); toast('Restart siqnalı göndərildi.'); } catch (e) { toast(e.message); }
+    setTimeout(() => { b.disabled = false; }, 10000);
+  };
   $a('#nt-kind').onclick = e => { const b = e.target.closest('button'); if (!b) return; draft.kind = b.dataset.k; $a('#nt-kind').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); prev(); };
   $a('#nt-t').oninput = e => { draft.title = e.target.value; prev(); };
   $a('#nt-x').oninput = e => { draft.text = e.target.value; prev(); };
@@ -884,7 +907,7 @@ function notice(am) {
   $a('#nt-save').onclick = async () => {
     err(''); if (!draft.title.trim() && !draft.text.trim()) { err('Başlıq və ya mətn yazın.'); return; }
     const b = $a('#nt-save'); b.disabled = true;
-    try { await Store.setNotice({ kind: draft.kind, title: draft.title.trim(), text: draft.text.trim() }); toast('Notice yayımlandı. İstifadəçilər sayta növbəti daxil olanda görəcək.'); notice(am); }
+    try { await Store.setNotice({ kind: draft.kind, title: draft.title.trim(), text: draft.text.trim() }); toast('Notice yayımlandı. Aktiv istifadəçilərdə dərhal açılacaq.'); notice(am); }
     catch (e) { err(e.message); b.disabled = false; }
   };
   $a('#nt-del').onclick = async () => {

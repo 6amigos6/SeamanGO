@@ -34,34 +34,58 @@
     </article>`;
   }
 
-  let shown = false;
+  let box = null, boxId = '', busy = false, guard = null, held = [];
+  const cfg = window.APP_CONFIG || {};
+  const hold = el => { if (el !== box && el.nodeType === 1 && !el.inert) { el.inert = true; held.push(el); } };
+  const keys = e => {
+    e.stopImmediatePropagation();
+    const ok = box.querySelector('.mn-ok');
+    if (e.key === 'Tab') { e.preventDefault(); ok.focus(); }
+  };
+  function close() {
+    if (!box) return;
+    guard.disconnect(); window.removeEventListener('keydown', keys, true);
+    held.forEach(el => { el.inert = false; }); held = [];
+    box.remove(); box = null; boxId = ''; document.body.classList.remove('mn-lock');
+  }
+  /* cihaz üzrə təsdiq serverdə də qeyd olunur (admin sayı görür) */
+  function record(id) {
+    try {
+      let v = localStorage.getItem('seamanog_vid');
+      if (!v) { v = Math.random().toString(36).slice(2, 12); localStorage.setItem('seamanog_vid', v); }
+      if (window.Store.remote) firebase.database().ref(`${cfg.statsPath || 'exam_stats'}/ack/${id}/${v.replace(/[.#$\[\]\/]/g, '')}`).set(firebase.database.ServerValue.TIMESTAMP).catch(() => {});
+    } catch (e) {}
+  }
   function show(n) {
-    if (shown || !n) return; shown = true;
     const SFX = window.SFX || { play() {} };
-    const host = document.createElement('div');
-    host.id = 'mariners'; host.innerHTML = card(n, false);
-    document.body.appendChild(host); document.body.classList.add('lock');
-    const ok = host.querySelector('.mn-ok'), mn = host.querySelector('.mn');
+    box = document.createElement('div'); boxId = n.id;
+    box.id = 'mariners'; box.innerHTML = card(n, false);
+    const host = box, ok = host.querySelector('.mn-ok'), mn = host.querySelector('.mn');
+    document.body.appendChild(host); document.body.classList.add('mn-lock');
+    [...document.body.children].forEach(hold);
+    guard = new MutationObserver(l => l.forEach(m => m.addedNodes.forEach(hold))); guard.observe(document.body, { childList: true });
+    window.addEventListener('keydown', keys, true);
     requestAnimationFrame(() => host.classList.add('in'));
     setTimeout(() => SFX.play('open'), 120);
-    setTimeout(() => { try { ok.focus({ preventScroll: true }); } catch (e) {} }, 500);
-    let done = false;
+    setTimeout(() => { if (!ok.disabled) ok.focus({ preventScroll: true }); }, 500);
     ok.addEventListener('click', () => {
-      if (done) return; done = true;
-      setAck(n.id); SFX.play('correct');
-      ok.disabled = true; mn.classList.add('confirmed');
-      const hint = host.querySelector('.mn-hint'); if (hint) hint.textContent = 'Bildiriş qəbul edildi';
-      setTimeout(() => { host.classList.remove('in'); host.classList.add('out'); }, 1100);
-      setTimeout(() => { host.remove(); document.body.classList.remove('lock'); }, 1650);
+      if (busy) return; busy = true; ok.disabled = true;
+      mn.classList.add('confirmed', 'stamping');
+      mn.insertAdjacentHTML('beforeend', `<div class="stp" aria-hidden="true"><div class="stp-ink"><small>SEAMANOG</small><b>TƏSDİQ EDİLDİ</b><small>${esc(dateOf({ ts: Date.now() }))}</small></div><svg class="stp-tool" viewBox="0 0 120 130"><ellipse cx="60" cy="22" rx="24" ry="20" fill="#8a4b25"/><path d="M50 38h20l6 48H44z" fill="#6d3719"/><rect x="14" y="84" width="92" height="24" rx="7" fill="#3b4652"/><rect x="18" y="108" width="84" height="10" rx="3" fill="#a3202a"/></svg></div>`);
+      setTimeout(() => { SFX.play('correct'); if (navigator.vibrate) navigator.vibrate(45); }, 620);
+      setTimeout(() => host.classList.add('out'), 2100);
+      setTimeout(() => { setAck(n.id); record(n.id); busy = false; close(); check(); }, 2550);
     });
-    /* fokus pəncərənin içində qalsın */
-    host.addEventListener('keydown', e => { if (e.key === 'Tab') { e.preventDefault(); ok.focus(); } });
   }
-
-  /* Sayt açılanda: server cavabı gələndən sonra, bu notice hələ təsdiqlənməyibsə göstər */
-  function init(Store) {
-    const go = () => { const n = Store.notice; if (n && n.id !== getAck()) show(n); };
-    if (Store.loading) Store.ready.then(go); else go();
+  function check() {
+    const Store = window.Store;
+    if (busy || !Store || Store.loading || (window.Admin && window.Admin.isOpen())) return;
+    const n = Store.notice;
+    if (!n || n.id === getAck()) return close();
+    if (boxId === n.id) return;
+    close(); show(n);
   }
-  window.Notice = { KINDS, card, init, getAck, numOf, dateOf };
+  /* açılışda və sonradan real vaxtda */
+  function init(Store) { Store.subscribe(check); Store.ready.then(check); }
+  window.Notice = { KINDS, card, init, check, getAck, numOf, dateOf };
 })();
