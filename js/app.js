@@ -290,27 +290,53 @@ function seaScope() {
 }
 const SHIP = '<svg class="sea-ship" viewBox="0 0 220 60" aria-hidden="true"><path d="M4 36h206l-18 20H20zM150 36V14h30v22zM158 14V5h8v9zM24 36V24h26v12zM54 36V24h26v12zM84 36V24h26v12zM114 36V24h26v12z"/></svg>';
 
+/* Fənn adına uyğun emblem: [açar sözlər, rəng, SVG] */
+const SUBJECTS = [
+  [/aşpaz/, '#fb923c', '<path d="M7 14a4 4 0 1 1 1-7.9 4.5 4.5 0 0 1 8 0A4 4 0 1 1 17 14v6H7zM7 17h10"/>'],
+  [/tibb/, '#f87171', '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>'],
+  [/xəritə|radar|arpa/, '#34d399', '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l6.4-6.4M12 3v2M3 12h2M12 19v2"/>'],
+  [/kran/, '#fbbf24', '<path d="M6 21V4h3v17M3 21h9M6 4l14 4H9M9 4l-3 4M17 8v6m-2 0h4v3h-4z"/>'],
+  [/elektri|elektron|volt|gərginli|generator/, '#facc15', '<path d="M13 2 4 14h7l-1 8 10-13h-7z"/>'],
+  [/soyuducu|qazan|buxar|qaz/, '#f97316', '<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 5 2-2 2-6 1-10z"/>'],
+  [/neft|kimy|tanker|marpol/, '#22d3ee', '<path d="M12 3s7 7.500 7 12a7 7 0 0 1-14 0c0-4.500 7-12 7-12zM9 15a3 3 0 0 0 3 3"/>'],
+  [/xilas|axtarış|safety|təhlükəsiz|survival/, '#fb7185', '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="m5.600 5.600 3.600 3.600m5.600 5.600 3.600 3.600m0-12.800-3.600 3.600m-5.600 5.600-3.600 3.600"/>'],
+  [/isps|əmniyyət/, '#60a5fa', '<path d="M12 3 4 6v6c0 5 3.500 7.500 8 9 4.500-1.500 8-4 8-9V6zM8.500 12l2.500 2.500 4.500-5"/>'],
+  [/rabitə|gmdss/, '#a78bfa', '<path d="M12 10v11M8 21h8M8.500 12.500a5 5 0 1 1 7 0M5.500 15a9 9 0 1 1 13 0"/><circle cx="12" cy="9" r="1"/>'],
+  [/ingilis|english/, '#38bdf8', '<path d="M3 5h18v12H11l-5 4v-4H3zM7 9h10M7 13h6"/>'],
+  [/hüquq|konvensiya|colreg|qayda|məcəllə/, '#e2c275', '<path d="M12 3v18M7 21h10M4 7h16M4 7l-2.500 6a3 3 0 0 0 5 0zM20 7l-2.500 6a3 3 0 0 0 5 0z"/>'],
+  [/astronom|meteorolog|naviqasiya/, '#818cf8', '<circle cx="12" cy="12" r="9"/><path d="m15.500 8.500-2 5-5 2 2-5z"/>'],
+  [/konstruksiya|dayanaql|dayanıql/, '#94a3b8', '<path d="M3 20h18L12 4zM12 4v16M7.500 12h9"/>'],
+  [/mexani|mexanizm|motor|mühərrik|energeti/, '#2dd4bf', '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'],
+  [/matros|sürücü|idarə|manevr|kapitan|körpü/, '#7dd3fc', '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v8M12 14v8M2 12h8M14 12h8M5 5l5.500 5.500M13.500 13.500 19 19M19 5l-5.500 5.500M10.500 13.500 5 19"/>']
+];
+const ANCHOR = '<circle cx="12" cy="5" r="2.500"/><path d="M12 7.500V21M8 11h8M4 14c1 5 4.500 7 8 7s7-2 8-7"/>';
+
 function playIntro(info) {
   return new Promise(async resolve => {
-    const ov = overlayOpen(`<div class="ov sea" role="dialog" aria-label="İmtahan başlayır"><div class="sea-bottom">${SHIP}${WAVES}</div>
+    const name = String(info.title + ' ' + CAT[info.cat].title).toLocaleLowerCase('az');
+    const own = String(info.title).toLocaleLowerCase('az');
+    const hit = SUBJECTS.find(x => x[0].test(own)) || SUBJECTS.find(x => x[0].test(name));
+    const color = hit ? hit[1] : '#f5b942';
+    const art = (hit ? hit[2] : ANCHOR).replace(/<(path|circle) /g, '<$1 pathLength="1" ');
+    const ov = overlayOpen(`<div class="ov subj" style="--sc:${color}" role="dialog" aria-label="İmtahan başlayır">
       <button class="ov-skip" id="skip">Keç</button>
-      <div class="sea-in">
-        <div class="sea-head"><div class="sea-cat">${esc(CAT[info.cat].title)}</div><h2>${esc(info.title)}</h2></div>
-        ${seaScope()}
-        <div class="sea-info"><ul>${info.chips.map(c => `<li>${esc(c)}</li>`).join('')}</ul><div class="sea-go" id="go" aria-live="polite">Kursa hazırlaşın</div></div>
+      <div class="sj-card">
+        <div class="sj-emb"><svg viewBox="0 0 24 24" aria-hidden="true">${art}</svg></div>
+        <p class="sj-cat">${esc(CAT[info.cat].title)}</p><h2>${esc(info.title)}</h2>
+        <ul>${info.chips.map(c => `<li>${esc(c)}</li>`).join('')}</ul>
+        <div class="sj-bar"><i></i></div>
+        <div class="sj-go" id="go" aria-live="polite">Hazırlaşın</div>
       </div></div>`);
     let skipped = false;
     $('#skip').onclick = () => { skipped = true; };
     const step = async ms => { const end = Date.now() + (REDUCED ? 60 : ms); while (Date.now() < end && !skipped) await new Promise(r => setTimeout(r, 40)); };
-    await step(2400);
+    await step(1500);
     for (const n of ['3', '2', '1']) {
       if (skipped) break;
-      const cn = $('#cn'); cn.textContent = n; cn.classList.remove('pop'); void cn.offsetWidth; cn.classList.add('pop');
-      $('.cring', ov).classList.remove('tick'); void ov.offsetWidth; $('.cring', ov).classList.add('tick');
-      SFX.play('tick');
-      await step(750);
+      $('#go').textContent = n; SFX.play('tick');
+      await step(600);
     }
-    if (!skipped) { $('#cn').textContent = ''; $('#go').textContent = 'Yaxşı yol!'; $('#go').classList.add('show'); await step(650); }
+    if (!skipped) { $('#go').textContent = 'Uğurlar!'; await step(500); }
     await overlayClose(); resolve();
   });
 }

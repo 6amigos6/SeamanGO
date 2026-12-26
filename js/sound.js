@@ -270,11 +270,12 @@
     function (t, p) { kick(t, p * 0.4); }, [660, 880, 990, 1320]);
   /* ---------- Fayl səsləri (js/gta-sfx.js) ---------- */
   var clips = {};
-  function clip(id, t, from, len, gain) {
+  function clip(id, t, from, len, gain, rate) {
+    var off = Math.max(0, t - ctx.currentTime);
     function go(buf) {
       var src = ctx.createBufferSource(), g = ctx.createGain();
-      src.buffer = buf; g.gain.value = gain; src.connect(g); dest(g, 0);
-      src.start(Math.max(t, ctx.currentTime), from || 0, len || buf.duration);
+      src.buffer = buf; src.playbackRate.value = rate || 1; g.gain.value = gain; src.connect(g); dest(g, 0);
+      src.start(ctx.currentTime + off, from || 0, len || buf.duration);
     }
     var c = clips[id];
     if (c && c.duration) return go(c);
@@ -286,15 +287,21 @@
     }).then(function (buf) { return (clips[id] = buf); });
     c.then(go).catch(function () {});
   }
-  function filePack(id, name, lead, drum, notes, parts) {
-    mk({ id: id, t: name }, 'Sizin menyu səsiniz, qalan effektlər sintez', 0.12, 440, lead, drum, notes);
-    Object.keys(parts).forEach(function (ev) { var p = parts[ev]; PACKS[id][ev] = function (t) { clip(p[0], t, p[1], p[2], p[3]); }; });
-  }
-  function warm(f, t, d, p) { voice('triangle', f, t, d, p); voice('sine', f / 2, t, d, p * 0.6); }
-  filePack('gtasa', 'GTA San Andreas', warm, kick, [349.2, 440, 523.3, 698.5],
-    { tap: ['sa', 0.185, 0.13, 0.9], select: ['sa', 0.44, 0.39, 0.9], nav: ['sa', 0.93, 0.14, 0.9], open: ['sa', 1.18, 0.18, 0.9] });
-  filePack('gtamenu', 'GTA Menyu', function (f, t, d, p) { fm(f, t, d, p * 0.8, 1, 0.8); }, kick, [293.7, 370, 440, 587.3],
-    { tap: ['menu', 0, 0, 2.2], select: ['menu', 0, 0, 2.6], nav: ['menu', 0, 0, 2.2] });
+  /* GTA Menyu: toxunma/seçim menyu səsi, qalan hadisələr San Andreas səs tembrindən qurulur */
+  function sa(t, from, len, rate, gain) { clip('sa', t, from, len, gain || 0.9, rate); }
+  mk({ id: 'gtamenu', t: 'GTA Menyu' }, 'GTA menyu və San Andreas səsləri bir paketdə', 0.12, 440, function () {}, function () {}, [440, 440, 440, 440]);
+  Object.assign(PACKS.gtamenu, {
+    tap: function (t) { clip('menu', t, 0, 0, 2.2); },
+    select: function (t) { clip('menu', t, 0, 0, 2.6); },
+    nav: function (t) { sa(t, 0.93, 0.14); },
+    open: function (t) { sa(t, 1.18, 0.18); },
+    correct: function (t) { sa(t, 0.44, 0.39, 1); sa(t + 0.12, 0.44, 0.39, 1.335); },
+    wrong: function (t) { sa(t, 0.93, 0.14, 0.7, 1.1); sa(t + 0.17, 0.93, 0.14, 0.52, 1.1); },
+    finish: function (t) { [1, 1.26, 1.5].forEach(function (r, i) { sa(t + i * 0.13, 1.18, 0.18, r); }); sa(t + 0.42, 0.44, 0.39, 1.5); },
+    tick: function (t) { sa(t, 0.185, 0.06, 1.5, 0.6); },
+    error: function (t) { sa(t, 0.185, 0.13, 0.6, 1.1); sa(t + 0.2, 0.185, 0.13, 0.6, 1.1); },
+    blip: function (t, f) { sa(t, 0.185, 0.05, Math.max(0.6, Math.min(2.2, f / 440)), 0.45); }
+  });
 
   /* ---------- Sərt / haker paketləri ---------- */
   function burst(t, n, gap, lo, hi, p) {
@@ -318,6 +325,7 @@
   /* ---------- Ayarlar ---------- */
   function norm(s) {
     s = s || {};
+    if (s.pack === 'gtasa') s = Object.assign({}, s, { pack: 'gtamenu' });
     var v = Number(s.vol);
     return {
       pack: PACKS[s.pack] ? s.pack : DEFAULT.pack,

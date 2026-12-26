@@ -309,7 +309,6 @@ const PACK_ART = {
   console: ['#bae6fd', '#60a5fa', '<path d="M3 12h2M7 7v10M11 4v16M15 8v8M19 10v4"/>'],
   hacker: ['#86efac', '#22c55e', '<path d="M5 8l4 4-4 4M12 17h7"/>'],
   cyber: ['#a5f3fc', '#818cf8', '<path d="M13 3L5 14h6l-1 7 9-12h-6z"/>'],
-  gtasa: ['#bbf7d0', '#4ade80', '<path d="M3 12h2M7 7v10M11 4v16M15 8v8M19 10v4"/>'],
   gtamenu: ['#e2e8f0', '#94a3b8', '<path d="M3 12h2M7 7v10M11 4v16M15 8v8M19 10v4"/>'],
   crystal: ['#7dd3fc', '#38bdf8', '<path d="M12 3l6 6-6 12L6 9z"/><path d="M6 9h12M9 3l-3 6 6 12M15 3l3 6-6 12"/>'],
   soft: ['#fcd9a8', '#f5b942', '<circle cx="12" cy="12" r="3.2"/><path d="M5.5 8.5a8 8 0 0 0 0 7M18.5 8.5a8 8 0 0 1 0 7M2.8 6.5a12 12 0 0 0 0 11M21.2 6.5a12 12 0 0 1 0 11"/>'],
