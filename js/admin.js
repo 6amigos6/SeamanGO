@@ -303,6 +303,14 @@ function sections(am) {
 
 /* ---------- Səslər ---------- */
 const PACK_ART = {
+  coast: ['#fde68a', '#fb923c', '<path d="M3 12h2M7 7v10M11 4v16M15 8v8M19 10v4"/>'],
+  metro: ['#cbd5e1', '#64748b', '<path d="M3 12h2M7 7v10M11 4v16M15 8v8M19 10v4"/>'],
+  neon: ['#f0abfc', '#22d3ee', '<path d="M3 12h2M7 7v10M11 4v16M15 8v8M19 10v4"/>'],
+  console: ['#bae6fd', '#60a5fa', '<path d="M3 12h2M7 7v10M11 4v16M15 8v8M19 10v4"/>'],
+  hacker: ['#86efac', '#22c55e', '<path d="M5 8l4 4-4 4M12 17h7"/>'],
+  cyber: ['#a5f3fc', '#818cf8', '<path d="M13 3L5 14h6l-1 7 9-12h-6z"/>'],
+  gtasa: ['#bbf7d0', '#4ade80', '<path d="M3 12h2M7 7v10M11 4v16M15 8v8M19 10v4"/>'],
+  gtamenu: ['#e2e8f0', '#94a3b8', '<path d="M3 12h2M7 7v10M11 4v16M15 8v8M19 10v4"/>'],
   crystal: ['#7dd3fc', '#38bdf8', '<path d="M12 3l6 6-6 12L6 9z"/><path d="M6 9h12M9 3l-3 6 6 12M15 3l3 6-6 12"/>'],
   soft: ['#fcd9a8', '#f5b942', '<circle cx="12" cy="12" r="3.2"/><path d="M5.5 8.5a8 8 0 0 0 0 7M18.5 8.5a8 8 0 0 1 0 7M2.8 6.5a12 12 0 0 0 0 11M21.2 6.5a12 12 0 0 1 0 11"/>'],
   digital: ['#86efac', '#2dd4bf', '<path d="M3 12h3l2-6 4 12 3-9 2 3h4"/>'],
@@ -323,6 +331,7 @@ function sound(am) {
     ['tick', 'Taymer tik-taki', 'İmtahanın son 10 saniyəsində'],
     ['vibe', 'Vibrasiya (telefon)', 'Cavab verəndə yüngül titrəmə']
   ];
+  S.packs.forEach(p => { PACK_ART[p.id] = PACK_ART[p.id] || PACK_ART.digital; });
   am.innerHTML = `<h1>Səslər</h1><p class="sub">Bütün istifadəçilər üçün səs paketi və səviyyəsi. Dəyişikliklər dərhal, səhifə yenilənmədən tətbiq olunur.</p>
   <h2>Səs paketi</h2>
   <div class="snd-packs" role="radiogroup" aria-label="Səs paketi">${S.packs.map(p => `
@@ -642,8 +651,9 @@ function editor(q, tid) {
         <div class="orow-c"><input type="text" class="oi" data-i="${i}" value="${esc(r.t)}" placeholder="Variant ${L[i] || (i + 1)}">${r.im ? `<img class="oed-im" src="${enc(r.im)}" alt="Variant şəkli">` : ''}</div>${rows.length > MIN ? `<button class="btn sm" data-rm="${i}">Sil</button>` : ''}</div>`).join('')}</div>
       ${rows.length < MAX ? '<button class="btn sm ed-add" id="addo">Variant əlavə et</button>' : ''}`;
     }
-    m.innerHTML = `<div class="mdl-bg a"><div class="mdl wide" role="dialog" aria-modal="true">
-      <h3>${isNew ? 'Yeni sual' : 'Sualı redaktə et'}</h3><div class="note">${esc(nice(topic.name))}${!isNew ? ' · ' + esc(q.id) : ''}</div>
+    const old = $('.qed-b', m), top = old ? old.scrollTop : 0;
+    m.innerHTML = `<div class="mdl-bg a"><div class="mdl wide qed" role="dialog" aria-modal="true"><header class="qed-h"><div>
+      <h3>${isNew ? 'Yeni sual' : 'Sualı redaktə et'}</h3><div class="note">${esc(nice(topic.name))}${!isNew ? ' · ' + esc(q.id) : ''}</div></div><button type="button" class="qed-x" data-x aria-label="Bağla">✕</button></header><div class="qed-b">
       ${kindBar}
       <label class="f">Sual mətni<textarea id="eq" rows="4">${esc(qText)}</textarea></label>
       <div class="f">Sualın şəkli</div>
@@ -651,10 +661,12 @@ function editor(q, tid) {
       <label class="btn sm ed-up">Şəkil yüklə<input type="file" accept="image/*" data-up="${imgs.length}" hidden></label></div>
       ${midHtml}
       <div class="err" id="er" hidden></div>
-      <div class="row end">
+      </div><div class="row end">
         ${q && q.edited ? '<button class="btn" id="rst">Orijinala qaytar</button>' : ''}${q && q.custom ? '<button class="btn dng" id="del">Sualı sil</button>' : ''}
         <span class="sp"></span><button class="btn" id="cl">Ləğv et</button><button class="btn pri" id="sv">Təsdiqlə</button></div></div></div>`;
 
+    if (old) { $('.qed', m).style.animation = 'none'; $('.qed-b', m).scrollTop = top; }
+    $('[data-x]', m).onclick = () => { m.innerHTML = ''; };
     m.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => {
       if (kind === b.dataset.kind) return;
       sync();

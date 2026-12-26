@@ -281,17 +281,24 @@ async function overlayClose() {
   await wait(450); ov.innerHTML = ''; ov.hidden = true; document.body.classList.remove('lock');
 }
 
+function seaScope() {
+  let t = '';
+  for (let d = 0; d < 360; d += 10) t += `<line x1="100" y1="6" x2="100" y2="${d % 90 ? 11 : 16}" transform="rotate(${d} 100 100)"/>`;
+  return `<div class="sea-scope"><i class="sea-sweep"></i><svg viewBox="0 0 200 200" aria-hidden="true"><g class="sea-grid">${t}<circle cx="100" cy="100" r="94"/><circle cx="100" cy="100" r="68"/><circle cx="100" cy="100" r="42"/><path d="M100 18V182M18 100H182"/></g>
+    <g class="sea-deg"><text x="100" y="28">000</text><text x="171" y="103">090</text><text x="100" y="179">180</text><text x="29" y="103">270</text></g></svg>
+    <svg viewBox="0 0 80 80" class="cring" aria-hidden="true"><circle cx="40" cy="40" r="34"/></svg><b id="cn"></b></div>`;
+}
+const SHIP = '<svg class="sea-ship" viewBox="0 0 220 60" aria-hidden="true"><path d="M4 36h206l-18 20H20zM150 36V14h30v22zM158 14V5h8v9zM24 36V24h26v12zM54 36V24h26v12zM84 36V24h26v12zM114 36V24h26v12z"/></svg>';
+
 function playIntro(info) {
   return new Promise(async resolve => {
-    const words = info.title.split(/\s+/).map((w, i) => `<span class="w" style="--i:${i}">${esc(w)}</span>`).join(' ');
-    const ov = overlayOpen(`<div class="ov intro" role="dialog" aria-label="İmtahan başlayır"><div class="ov-bg"></div>${WAVES}
+    const ov = overlayOpen(`<div class="ov sea" role="dialog" aria-label="İmtahan başlayır"><div class="sea-bottom">${SHIP}${WAVES}</div>
       <button class="ov-skip" id="skip">Keç</button>
-      <div class="ov-in">${COMPASS}
-        <div class="ov-cat">${esc(CAT[info.cat].title)}</div>
-        <h2 class="ov-title">${words}</h2><div class="ov-line"></div>
-        <div class="ov-chips">${info.chips.map(c => `<span>${esc(c)}</span>`).join('')}</div>
-        <div class="ov-count"><svg viewBox="0 0 80 80" class="cring"><circle cx="40" cy="40" r="34"/></svg><b id="cn"></b></div>
-        <div class="ov-go" id="go">Hazırlaşın</div></div></div>`);
+      <div class="sea-in">
+        <div class="sea-head"><div class="sea-cat">${esc(CAT[info.cat].title)}</div><h2>${esc(info.title)}</h2></div>
+        ${seaScope()}
+        <div class="sea-info"><ul>${info.chips.map(c => `<li>${esc(c)}</li>`).join('')}</ul><div class="sea-go" id="go" aria-live="polite">Kursa hazırlaşın</div></div>
+      </div></div>`);
     let skipped = false;
     $('#skip').onclick = () => { skipped = true; };
     const step = async ms => { const end = Date.now() + (REDUCED ? 60 : ms); while (Date.now() < end && !skipped) await new Promise(r => setTimeout(r, 40)); };
@@ -303,7 +310,7 @@ function playIntro(info) {
       SFX.play('tick');
       await step(750);
     }
-    if (!skipped) { $('#cn').textContent = ''; $('#go').textContent = 'Uğurlar'; $('#go').classList.add('show'); await step(650); }
+    if (!skipped) { $('#cn').textContent = ''; $('#go').textContent = 'Yaxşı yol!'; $('#go').classList.add('show'); await step(650); }
     await overlayClose(); resolve();
   });
 }

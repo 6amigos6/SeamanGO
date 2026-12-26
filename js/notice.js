@@ -14,7 +14,6 @@
   const setAck = id => { memAck = id; try { localStorage.setItem(ACK, id); } catch (e) {} };
 
   const ROSE = '<svg class="mn-rose" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="34" stroke-dasharray="2 4"/><path d="M50 6l6 38 38 6-38 6-6 38-6-38-38-6 38-6z" fill="currentColor" fill-opacity=".14"/><path d="M50 18v64M18 50h64" stroke-opacity=".5"/><circle cx="50" cy="50" r="3" fill="currentColor"/></svg>';
-  const CHECK = '<svg class="mn-chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="mn-chk-c" cx="12" cy="12" r="10"/><path class="mn-chk-p" d="M7.5 12.5l3 3 6-6.5"/></svg>';
 
   function numOf(n) {
     const d = new Date(n.ts || Date.now());
@@ -30,10 +29,47 @@
       <header class="mn-head">${ROSE}<div><span class="mn-eye">SeamanOG · Dənizçilərə bildiriş</span><h2 id="mn-h">NOTICE TO MARINERS</h2></div></header>
       <div class="mn-meta"><span class="mn-no">${esc(numOf(n))}</span><span>${esc(dateOf(n))}</span><span class="mn-kind">${k.label}</span></div>
       <div class="mn-body">${n.title ? `<h3 class="mn-title">${esc(n.title)}</h3>` : ''}<div class="mn-text">${esc(n.text || '')}</div></div>
-      <footer class="mn-foot"><button type="button" class="btn pri mn-ok"${preview ? ' tabindex="-1"' : ''}><span class="mn-lbl"><span class="mn-l1">Təsdiq edirəm</span><span class="mn-l2" aria-hidden="true">Təsdiqləndi</span></span>${CHECK}</button><span class="mn-hint">Oxudum və məlumatlandım</span></footer>
+      <div class="mn-slot" aria-hidden="true"></div>
+      <footer class="mn-foot"><button type="button" class="btn pri mn-ok"${preview ? ' tabindex="-1"' : ''}><span class="mn-lbl"><span class="mn-l1">Təsdiq edirəm</span><span class="mn-l2" aria-hidden="true">Təsdiqləndi</span></span></button><span class="mn-hint">Oxudum və məlumatlandım</span></footer>
     </article>`;
   }
 
+  const HIT = 300; /* möhürün kağıza dəydiyi an (ms) — CSS və səs ilə eynidir */
+  /* Möhür bir dəfə canvas-a çəkilir; animasiya zamanı yalnız transform/opacity dəyişir */
+  function makeStamp(date, color) {
+    const wrap = document.createElement('div');
+    wrap.className = 'stp'; wrap.setAttribute('aria-hidden', 'true');
+    wrap.innerHTML = '<div class="stp-shadow"></div>';
+    const cv = document.createElement('canvas'), k = Math.min(window.devicePixelRatio || 1, 2) * 154 / 200;
+    cv.className = 'stp-ink'; cv.width = cv.height = Math.round(200 * k); wrap.appendChild(cv);
+    const c = cv.getContext('2d'); if (!c) return wrap;
+    c.scale(k, k); c.fillStyle = c.strokeStyle = color; c.textAlign = 'center';
+    const font = s => { c.font = '700 ' + s + 'px Georgia, serif'; };
+    const ring = (r, w, a0, a1) => { c.lineWidth = w; c.beginPath(); c.arc(100, 100, r, a0 || 0, a1 || Math.PI * 2); c.stroke(); };
+    ring(95, 5); ring(88, 1.5); ring(62, 2, Math.PI * 1.07, Math.PI * 1.93); ring(62, 2, Math.PI * .1, Math.PI * .9);
+    const arc = (text, r, top) => {
+      const w = [...text].map(ch => c.measureText(ch).width + 2), dir = top ? 1 : -1;
+      let a = (top ? -Math.PI / 2 : Math.PI / 2) - dir * w.reduce((s, x) => s + x, 0) / r / 2;
+      [...text].forEach((ch, i) => {
+        a += dir * w[i] / r / 2;
+        c.save(); c.translate(100 + r * Math.cos(a), 100 + r * Math.sin(a)); c.rotate(a + dir * Math.PI / 2); c.fillText(ch, 0, 0); c.restore();
+        a += dir * w[i] / r / 2;
+      });
+    };
+    font(13); arc('SEAMANOG', 72, true);
+    font(10); arc('NOTICE TO MARINERS', 82, false);
+    font(30); c.fillText('⚓︎', 100, 78);
+    c.lineWidth = 3.5; c.strokeRect(14, 86, 172, 34);
+    font(20); c.fillText('TƏSDİQ EDİLDİ', 100, 110, 156);
+    font(13); c.fillText(date, 100, 142);
+    /* rezin möhür dənəvərliyi */
+    c.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < 1100; i++) {
+      c.globalAlpha = .3 + Math.random() * .6;
+      c.fillRect(Math.random() * 200, Math.random() * 200, .6 + Math.random() * 1.6, .6 + Math.random() * 1.6);
+    }
+    return wrap;
+  }
   let box = null, boxId = '', busy = false, guard = null, held = [];
   const cfg = window.APP_CONFIG || {};
   const hold = el => { if (el !== box && el.nodeType === 1 && !el.inert) { el.inert = true; held.push(el); } };
@@ -62,6 +98,7 @@
     box.id = 'mariners'; box.innerHTML = card(n, false);
     const host = box, ok = host.querySelector('.mn-ok'), mn = host.querySelector('.mn');
     document.body.appendChild(host); document.body.classList.add('mn-lock');
+    const stamp = makeStamp(dateOf({ ts: Date.now() }), getComputedStyle(mn.querySelector('.mn-slot')).color);
     [...document.body.children].forEach(hold);
     guard = new MutationObserver(l => l.forEach(m => m.addedNodes.forEach(hold))); guard.observe(document.body, { childList: true });
     window.addEventListener('keydown', keys, true);
@@ -71,10 +108,13 @@
     ok.addEventListener('click', () => {
       if (busy) return; busy = true; ok.disabled = true;
       mn.classList.add('confirmed', 'stamping');
-      mn.insertAdjacentHTML('beforeend', `<div class="stp" aria-hidden="true"><div class="stp-ink"><small>SEAMANOG</small><b>TƏSDİQ EDİLDİ</b><small>${esc(dateOf({ ts: Date.now() }))}</small></div><svg class="stp-tool" viewBox="0 0 120 130"><ellipse cx="60" cy="22" rx="24" ry="20" fill="#8a4b25"/><path d="M50 38h20l6 48H44z" fill="#6d3719"/><rect x="14" y="84" width="92" height="24" rx="7" fill="#3b4652"/><rect x="18" y="108" width="84" height="10" rx="3" fill="#a3202a"/></svg></div>`);
-      setTimeout(() => { SFX.play('correct'); if (navigator.vibrate) navigator.vibrate(45); }, 620);
-      setTimeout(() => host.classList.add('out'), 2100);
-      setTimeout(() => { setAck(n.id); record(n.id); busy = false; close(); check(); }, 2550);
+      const slot = mn.querySelector('.mn-slot');
+      slot.scrollIntoView({ block: 'nearest' });
+      slot.appendChild(stamp);
+      if (SFX.stamp) SFX.stamp(HIT / 1000);
+      setTimeout(() => { if (navigator.vibrate && (!SFX.config || SFX.config.vibe)) navigator.vibrate(45); }, HIT);
+      setTimeout(() => host.classList.add('out'), 1900);
+      setTimeout(() => { setAck(n.id); record(n.id); busy = false; close(); check(); }, 2350);
     });
   }
   function check() {
