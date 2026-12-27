@@ -19,8 +19,8 @@
   'use strict';
   var KEY = 'seamanog_sound';
   var DEFAULT = { pack: 'crystal', vol: 80, ui: true, answer: true, tick: true, vibe: true };
-  var CAT = { tap: 'ui', select: 'ui', nav: 'ui', open: 'ui', correct: 'answer', wrong: 'answer', finish: 'answer', error: 'answer', tick: 'tick', go: 'tick', mode: 'ui', pick: 'ui', next: 'ui', result: 'answer' };
-  var FALLBACK = { mode: 'select', pick: 'select', next: 'nav' };
+  var CAT = { tap: 'ui', select: 'ui', nav: 'ui', open: 'ui', correct: 'answer', wrong: 'answer', finish: 'answer', error: 'answer', tick: 'tick', go: 'tick', mode: 'ui', pick: 'ui', next: 'ui', prev: 'ui', start: 'ui', result: 'answer' };
+  var FALLBACK = { mode: 'select', pick: 'select', next: 'nav', prev: 'nav', start: 'open' };
   var enabled = true;
   try { enabled = localStorage.getItem(KEY) !== 'off'; } catch (e) {}
   var cfg = Object.assign({}, DEFAULT);
@@ -204,9 +204,12 @@
     select: function (t) { clip('menu', t, 0, 0, 2.6); },
     nav: function (t) { sa(t, 1); },
     open: function (t) { sa(t, 1); sa(t + 0.09, 1.5); },
-    mode: function (t) { this.open(t); },                 /* Məşq / İmtahan = bölmə açılışı */
-    pick: function (t) { this.nav(t); },                  /* variant və “Növbəti” səsləri yer dəyişib */
-    next: function (t) { this.select(t); },
+    /* rejimə giriş, variant, Əvvəlki / Növbəti = toxunma səsi */
+    mode: function (t) { this.tap(t); },
+    start: function (t) { this.tap(t); },
+    pick: function (t) { this.tap(t); },
+    next: function (t) { this.tap(t); },
+    prev: function (t) { this.tap(t); },
     correct: function (t) { clip('menu', t, 0, 0, 1.2); note(659.3, t + 0.02, 0.16, 0.2); note(987.8, t + 0.11, 0.34, 0.2); },
     wrong: function (t) { clip('menu', t, 0, 0, 1.2); note(311.1, t + 0.02, 0.18, 0.22); note(233.1, t + 0.13, 0.34, 0.22); },
     finish: function (t) { [1, 1.26, 1.5, 2].forEach(function (r, i) { sa(t + i * 0.12, r); }); },

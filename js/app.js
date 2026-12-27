@@ -246,7 +246,7 @@ async function begin(cat, title, pool, opts) {
       ? [`${EXAM_SECONDS / 60} dəqiqə`, `${items.length} sual`, 'İmtahan rejimi']
       : ['Bütün suallar', 'Vaxt limiti yoxdur', 'Məşq rejimi']
   };
-  SFX.play('open');
+  SFX.play('start');
   try { await playIntro(info); } finally { starting = false; }
   /* Giriş animasiyası zamanı admin bölməni bağlaya bilər — yenidən yoxla */
   if (!Store.sectionActive(cat)) { renderSetup(); gate(cat); return; }
@@ -342,15 +342,25 @@ function playIntro(info) {
 }
 
 async function playFinish(title) {
-  const { n, ok } = scoreStats();
-  const step = Math.min(70, 1300 / Math.max(1, n));
-  const dots = Q.items.map((x, i) => `<i class="${statusOf(x)}" style="--d:${Math.round(250 + i * step)}ms"></i>`).join('');
-  overlayOpen(`<div class="ov calc"><div class="ov-bg"></div><div class="ov-in fin">
+  const { n, ok, pct } = scoreStats();
+  const SWEEP = 1800, size = Math.max(2.2, Math.min(6, 26 / Math.sqrt(n)));
+  /* sonar: hər sual bir siqnaldır, şüa üzərindən keçəndə yanır */
+  const blips = Q.items.map((x, i) => {
+    const a = (i * 137.508) % 360, r = Math.sqrt(2200 + 5600 * (i + .5) / n), rad = (a - 90) * Math.PI / 180;
+    return `<circle class="bl ${statusOf(x)}" cx="${(r * Math.cos(rad)).toFixed(1)}" cy="${(r * Math.sin(rad)).toFixed(1)}" r="${size.toFixed(1)}" style="animation-delay:${Math.round(200 + a / 360 * SWEEP)}ms"/>`;
+  }).join('');
+  overlayOpen(`<div class="ov calc"><div class="ov-bg"></div><div class="ov-in fin ${pct >= 75 ? 'good' : pct >= 50 ? 'mid' : 'low'}">
     <h2 class="ov-title small">${esc(title)}</h2>
-    <div class="fin-score"><b id="finN">0</b><span>/ ${n}</span></div><p>düzgün cavab</p>
-    <div class="fin-dots${n > 60 ? ' many' : ''}" aria-hidden="true">${dots}</div></div></div>`);
-  setTimeout(() => { const el = $('#finN'); if (el) countUp(el, ok, 1300); }, 250);
-  await wait(2500); await overlayClose();
+    <svg class="radar" viewBox="-100 -100 200 200" role="img" aria-label="${n} sualdan ${ok} düzgün, ${pct} faiz">
+      <circle class="grid" r="96"/><circle class="grid" r="68"/><path class="grid" d="M-96 0H96M0-96V96"/>
+      <g class="sweep"><path d="M0 0V-96A96 96 0 0 0-33-90.2Z"/><path d="M0 0V-96A96 96 0 0 0-61.7-73.5Z"/><path d="M0 0V-96A96 96 0 0 0-83.1-48Z"/></g>
+      ${blips}
+      <circle class="pulse" r="96"/><circle class="core" r="40"/>
+      <text class="pc" y="4"><tspan id="finN">0</tspan><tspan class="u">%</tspan></text><text class="sm" y="21">${ok} / ${n}</text>
+    </svg>
+    <p class="fin-v">${verdict(pct)[0]}</p></div></div>`);
+  setTimeout(() => { const el = $('#finN'); if (el) countUp(el, pct, SWEEP); }, 200);
+  await wait(3300); await overlayClose();
 }
 
 /* ---------- timer ----------
@@ -481,7 +491,7 @@ function renderQ() {
   $('#qx').onclick = () => { if (!answered || confirm('İmtahan dayandırılsın? Nəticələr itəcək.')) { SFX.play('nav'); H.back(renderSetup); } };
   exam.querySelectorAll('.opt').forEach(b => b.onclick = () => pick(+b.dataset.k, b));
   exam.querySelectorAll('.pal button').forEach(b => b.onclick = () => { Q.i = +b.dataset.j; SFX.play('nav'); renderQ(); window.scrollTo(0, 0); });
-  $('#pv').onclick = () => { Q.i--; SFX.play('nav'); renderQ(); window.scrollTo(0, 0); };
+  $('#pv').onclick = () => { Q.i--; SFX.play('prev'); renderQ(); window.scrollTo(0, 0); };
   const nx = $('#nx');
   if (nx) nx.onclick = () => { Q.i++; SFX.play('next'); renderQ(); window.scrollTo(0, 0); };
   const tryFinish = () => {
@@ -551,6 +561,13 @@ function renderResult(filter) {
     : `Məşq rejimi · bütün suallar (${n})`;
   const filterBtns = [['all', 'Hamısı', n], ['ok', 'Düzgün', ok], ['bad', 'Yanlış', bad], ['skip', 'Cavabsız', skip]];
   if (na > 0) filterBtns.push(['na', 'Cavab naməlum', na]);
+  /* GTA Menyu paketində: oyun üslublu 20 bölməli zolaq */
+  const bar = window.SFX && SFX.config.pack === 'gtamenu'
+    ? `<div class="gbar" aria-hidden="true">${Array.from({ length: 20 }, (_, k) => {
+        const m = (k + .5) / 20 * n;
+        return `<i class="${m < ok ? 'ok' : m < ok + bad ? 'bad' : m < ok + bad + skip ? 'skip' : 'na'}" style="--d:${k * 70}ms"></i>`;
+      }).join('')}</div>`
+    : `<div class="stack"><i class="s-ok" style="--w:${n ? ok / n * 100 : 0}%"></i><i class="s-bad" style="--w:${n ? bad / n * 100 : 0}%"></i><i class="s-skip" style="--w:${n ? skip / n * 100 : 0}%"></i></div>`;
   exam.innerHTML = `
   <div class="res">
     <div class="res-hero card">
@@ -561,7 +578,7 @@ function renderResult(filter) {
         <div class="ring"><svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="52"/><circle class="fg ${pct >= 75 ? 'good' : pct >= 50 ? 'mid' : 'low'}" cx="60" cy="60" r="52" stroke-dasharray="${C}" stroke-dashoffset="${C}"/></svg>
           <div class="ring-n"><b id="pc">0</b><span>%</span></div></div>
         <div class="res-txt"><div class="verdict">${vt}</div><p>${vs}</p>
-          <div class="stack"><i class="s-ok" style="--w:${n ? ok / n * 100 : 0}%"></i><i class="s-bad" style="--w:${n ? bad / n * 100 : 0}%"></i><i class="s-skip" style="--w:${n ? skip / n * 100 : 0}%"></i></div></div>
+          ${bar}</div>
       </div>
       <div class="kpis">
         <div class="kpi ok"><b>${ok}</b><span>Düzgün</span></div><div class="kpi bad"><b>${bad}</b><span>Yanlış</span></div>
@@ -612,7 +629,7 @@ document.addEventListener('keydown', e => {
   const k = '123456789'.indexOf(e.key);
   if (it && !isDC(it) && k >= 0 && k < it.o.length) pick(k, exam.querySelectorAll('.opt')[k]);
   else if (e.key === 'ArrowRight' && Q.i < Q.items.length - 1) { Q.i++; SFX.play('next'); renderQ(); }
-  else if (e.key === 'ArrowLeft' && Q.i > 0) { Q.i--; SFX.play('nav'); renderQ(); }
+  else if (e.key === 'ArrowLeft' && Q.i > 0) { Q.i--; SFX.play('prev'); renderQ(); }
 });
 
 /* ---------- materials ---------- */
