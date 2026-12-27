@@ -1,7 +1,7 @@
 /* SeamanOG — Peşəkar səs sistemi (Web Audio API).
    Xarici səs faylı tələb etmir: bütün səslər brauzerdə sintez olunur.
 
-   8 SƏS PAKETİ (admin paneldə “Səslər” bölməsindən dəyişir, bütün istifadəçilərə dərhal tətbiq olunur):
+   SƏS PAKETLƏRİ (admin paneldə “Səslər” bölməsindən dəyişir, bütün istifadəçilərə dərhal tətbiq olunur):
      crystal  — Kristal: şüşə kimi təmiz, parlaq zənglər
      soft     — Yumşaq: marimba/taxta tonları, çox sakit
      digital  — Rəqəmsal: müasir, kəskin interfeys səsləri
@@ -27,6 +27,7 @@
   try { enabled = localStorage.getItem(KEY) !== 'off'; } catch (e) {}
   var cfg = Object.assign({}, DEFAULT);
 
+  var output, previewBus, audition = false;
   var ctx = null, master = null, reverbIn = null, noiseBuf = null, lastPlay = 0, lastName = '', W = 0;
 
   /* ---------- Audio mühərriki ---------- */
@@ -39,10 +40,12 @@
         ctx = new AC();
         master = ctx.createGain();
         var lim = ctx.createDynamicsCompressor();             /* limiter: yüksək səsdə cızıltı olmasın */
-        lim.threshold.value = -10; lim.knee.value = 8; lim.ratio.value = 10; lim.attack.value = 0.002; lim.release.value = 0.15;
+        lim.threshold.value = -13; lim.knee.value = 14; lim.ratio.value = 10; lim.attack.value = 0.002; lim.release.value = 0.15;
+        output = lim;
+        master.gain.value = enabled ? cfg.vol / 100 : 0;
         master.connect(lim); lim.connect(ctx.destination);
         /* yüngül otaq akustikası (reverb): sintez olunmuş impuls cavabı */
-        var len = Math.floor(ctx.sampleRate * 1.3), imp = ctx.createBuffer(2, len, ctx.sampleRate);
+        var len = Math.floor(ctx.sampleRate * 0.58), imp = ctx.createBuffer(2, len, ctx.sampleRate);
         for (var ch = 0; ch < 2; ch++) { var d = imp.getChannelData(ch); for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
         var conv = ctx.createConvolver(); conv.buffer = imp;
         reverbIn = ctx.createGain(); reverbIn.connect(conv); conv.connect(master);
@@ -50,13 +53,36 @@
         var nl = ctx.sampleRate; noiseBuf = ctx.createBuffer(1, nl, ctx.sampleRate);
         var nd = noiseBuf.getChannelData(0); for (var j = 0; j < nl; j++) nd[j] = Math.random() * 2 - 1;
       }
-      master.gain.value = Math.max(0, Math.min(100, cfg.vol)) / 100 * 1.25;
-      if (ctx.state === 'suspended') ctx.resume();
+      if (ctx.state === 'suspended' || ctx.state === 'interrupted') ctx.resume().catch(function () {});
       return ctx;
     } catch (e) { return null; }
   }
 
+  function setLevel() {
+    if (!master) return;
+    const now = ctx.currentTime;
+    master.gain.setTargetAtTime(enabled ? cfg.vol / 100 : 0, now, .009);
+    if (previewBus) previewBus.gain.setTargetAtTime(cfg.vol / 100, now, .009);
+  }
+  function stopPreview() {
+    if (!previewBus) return;
+    const bus = previewBus;
+    previewBus = null;
+    bus.gain.setTargetAtTime(0,ctx.currentTime,.006);
+    setTimeout(() => bus.disconnect(),60);
+  }
+  function listen(fn) {
+    if (!ensure(true)) return;
+    if (!previewBus) {
+      previewBus = ctx.createGain();
+      previewBus.gain.value = cfg.vol / 100;
+      previewBus.connect(output);
+    }
+    audition = true;
+    try { fn(); } finally { audition = false; }
+  }
   function dest(g, wet) {
+    if (audition) { g.connect(previewBus); return; }
     g.connect(master);
     if (reverbIn && wet > 0) { var s = ctx.createGain(); s.gain.value = wet; g.connect(s); s.connect(reverbIn); }
   }
@@ -132,17 +158,17 @@
   /* ---------- 8 səs paketi ---------- */
   var PACKS = {
     crystal: {
-      name: 'Crystal', desc: 'Şüşə kimi təmiz, parlaq zənglər', wet: 0.24, bf: 740, oct: 1.5,
-      blip: function (t, f) { fm(f, t, 0.14, 0.09, 2, 1.0); },
-      tap: function (t) { hit(t, 0.022, 0.16, 5200, 'highpass', 0.7, { wet: 0 }); voice('sine', 2400, t, 0.05, 0.16, { to: 1700, a: 0.001 }); },
-      select: function (t) { fm(1568, t, 0.22, 0.2, 2, 1.4); voice('sine', 3136, t, 0.08, 0.05); },
-      nav: function (t) { voice('sine', 880, t, 0.08, 0.13, { to: 1180 }); hit(t, 0.06, 0.04, 3400, 'bandpass', 1.5, { to: 1400 }); },
-      open: function (t) { fm(1046.5, t, 0.2, 0.18, 2, 1.2); fm(1568, t + 0.075, 0.3, 0.18, 2, 1.2); },
-      correct: function (t) { fm(1318.5, t, 0.5, 0.24, 2, 1.1); fm(1661.2, t + 0.08, 0.55, 0.22, 2, 1.1); voice('sine', 2637, t + 0.08, 0.3, 0.05); },
-      wrong: function (t) { voice('sine', 311, t, 0.34, 0.26, { to: 233, lp: 900, wet: 0.1 }); fm(392, t, 0.26, 0.08, 1.41, 2.4, { wet: 0.05 }); },
-      finish: function (t) { [1046.5, 1318.5, 1568, 2093].forEach(function (f, i) { fm(f, t + i * 0.1, 0.7 - i * 0.04, 0.2, 2, 1.1); }); },
-      tick: function (t) { voice('sine', 2600, t, 0.025, 0.1, { a: 0.001, wet: 0 }); },
-      error: function (t) { voice('sine', 392, t, 0.16, 0.2, { to: 330, lp: 1200 }); voice('sine', 294, t + 0.13, 0.22, 0.2, { to: 247, lp: 1000 }); }
+      name: 'Crystal', desc: 'Zərif toxunuş və qısa, aydın siqnallar', wet: .085, bf: 495, oct: 1.15,
+      blip(t,f) { voice('sine', f, t, .11, .074, {a:.006}); },
+      tap(t) { hit(t,.026,.072,1860,'bandpass',1.2,{wet:0}); voice('sine',540,t,.067,.114,{to:345,a:.003,wet:0}); },
+      select(t) { voice('sine',648,t,.114,.16,{to:812,slideT:.28}); fm(1218,t+.022,.09,.042,2,.34); },
+      nav(t) { hit(t,.095,.06,780,'bandpass',1.4,{to:2100,a:.02}); voice('sine',480,t,.12,.1,{to:690,a:.006}); },
+      open(t) { voice('sine',392,t,.19,.158,{to:495,slideT:.26}); fm(742,t+.054,.225,.125,2,.42); },
+      correct(t) { fm(660,t,.22,.155,2,.43); fm(990,t+.074,.315,.157,2,.39); voice('sine',495,t+.074,.235,.075); },
+      wrong(t) { voice('sine',315,t,.23,.19,{to:198,slideT:.5}); voice('triangle',284,t+.052,.18,.065,{to:193,lp:680}); },
+      finish(t) { fm(495,t,.36,.15,2,.38); fm(742,t+.068,.39,.132,2,.32); fm(990,t+.122,.45,.107,2,.24); },
+      tick(t) { hit(t,.024,.07,1550,'bandpass',2,{wet:0}); voice('sine',975,t,.045,.067,{to:804,wet:0}); },
+      error(t) { voice('sine',370,t,.125,.166,{to:305}); voice('sine',292,t+.094,.154,.148,{to:248}); }
     },
     soft: {
       name: 'Soft', desc: 'Yumşaq marimba və taxta tonları, çox sakit', wet: 0.09, bf: 392, oct: 1.6,
@@ -265,10 +291,10 @@
   /* ---------- Fayl səsləri (js/gta-sfx.js) ---------- */
   var clips = {};
   function clip(id, t, from, len, gain, rate) {
-    var off = Math.max(0, t - ctx.currentTime);
+    var off = Math.max(0, t - ctx.currentTime), bus = audition ? previewBus : master;
     function go(buf) {
       var src = ctx.createBufferSource(), g = ctx.createGain();
-      src.buffer = buf; src.playbackRate.value = rate || 1; g.gain.value = gain; src.connect(g); dest(g, 0);
+      src.buffer = buf; src.playbackRate.value = rate || 1; g.gain.value = gain; src.connect(g); g.connect(bus);
       if (id === 'sa' && buf.lead === undefined) { var d = buf.getChannelData(0), n = 0; while (n < d.length && Math.abs(d[n]) < 0.03) n++; buf.lead = n / buf.sampleRate; }
       src.start(ctx.currentTime + off, id === 'sa' ? buf.lead + (from || 0) : from || 0, len || buf.duration);
     }
@@ -323,15 +349,8 @@
       ui: s.ui !== false, answer: s.answer !== false, tick: s.tick !== false, vibe: s.vibe !== false
     };
   }
-  /* istifadəçinin öz seçimi admin ayarının üstündən tətbiq olunur */
-  var USER = 'seamanog_sound_user', user = {}, base = {};
-  try { user = JSON.parse(localStorage.getItem(USER)) || {}; } catch (e) {}
-  function configure(s) { base = s || {}; cfg = norm(Object.assign({}, base, user)); if (master) master.gain.value = cfg.vol / 100 * 1.25; }
-  function choose(patch) {
-    user = patch ? Object.assign(user, patch) : {};
-    try { localStorage.setItem(USER, JSON.stringify(user)); } catch (e) {}
-    configure(base);
-  }
+  /* Legacy per-device packages must never override the administrator. */
+  function configure(s) { cfg = norm(s); setLevel(); }
 
   /* ---------- Çalma ---------- */
   function run(pack, name, force) {
@@ -347,7 +366,7 @@
     run(cfg.pack, name, false);
   }
   /* Admin üçün sınaq: istifadəçi səsi söndürsə də, kateqoriya bağlı olsa da çalır */
-  function preview(pack, name) { lastPlay = performance.now(); run(pack || cfg.pack, name, true); }
+  function preview(pack, name) { lastPlay = performance.now(); listen(() => run(pack || cfg.pack, name, true)); }
 
   /* ---------- Nəticə səsi ----------
      Faiz halqası dolarkən (countUp ilə eyni ease-out əyrisi) yüksələn zərbələr çalınır,
@@ -362,7 +381,7 @@
     var dur = ms / 1000, t0 = c.currentTime + 0.03, span = 0.35 + 0.65 * pct / 100;
     lastPlay = performance.now(); lastName = 'result';
     try {
-      var N = pct <= 0 ? 0 : Math.max(8, Math.min(34, Math.round(pct / 3)));
+      var N = pct <= 0 ? 0 : Math.max(4, Math.min(13, Math.round(pct / 7)));
       for (var i = 1; i <= N; i++) {
         var u = i / N, tau = 1 - Math.cbrt(1 - u);                 /* countUp: p = 1-(1-τ)^3 */
         P.blip(t0 + tau * dur, P.bf * Math.pow(2, P.oct * u * span), u);
@@ -378,8 +397,7 @@
         o.connect(fl); fl.connect(g); dest(g, W * 0.4); o.start(t0); o.stop(t0 + dur + 0.2);
       }
       var te = t0 + dur + 0.02;
-      if (pct >= 90) { P.finish(te); P.correct(te + 0.32); }
-      else if (pct >= 75) P.finish(te);
+      if (pct >= 75) P.finish(te);
       else if (pct >= 50) P.correct(te);
       else P.wrong(te);
     } catch (e) {}
@@ -389,7 +407,7 @@
     var keep = { en: enabled, c: cfg };
     enabled = true; cfg = Object.assign({}, cfg, { answer: true, vol: Math.max(cfg.vol, 1) });
     var oldPack = cfg.pack; cfg.pack = pack || oldPack;
-    try { ensure(true); result(pct, 1600); } finally { enabled = keep.en; cfg = keep.c; }
+    try { listen(() => result(pct, 1600)); } finally { enabled = keep.en; cfg = keep.c; }
   }
 
   /* Peçat səsi: qısa hava axını → ağır zərbə → rezinin kağıza şappıltısı → masanın əks-sədası.
@@ -415,17 +433,8 @@
   function setEnabled(v) {
     enabled = !!v;
     try { localStorage.setItem(KEY, enabled ? 'on' : 'off'); } catch (e) {}
-    syncBtn();
+    setLevel();
     if (enabled) play('select');
-  }
-  function syncBtn() {
-    var b = document.getElementById('soundBtn'); if (!b) return;
-    b.classList.toggle('off', !enabled);
-    b.setAttribute('aria-pressed', enabled ? 'true' : 'false');
-    b.title = enabled ? 'Səsi söndür' : 'Səsi yandır';
-    var on = b.querySelector('.ic-on'), off = b.querySelector('.ic-off');
-    if (on) on.style.display = enabled ? '' : 'none';
-    if (off) off.style.display = enabled ? 'none' : '';
   }
   function vibrate(p) { try { if (cfg.vibe && navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
 
@@ -447,9 +456,8 @@
   document.addEventListener('pointerup', unlock, { once: true, passive: true });
 
   document.addEventListener('DOMContentLoaded', function () {
-    var b = document.getElementById('soundBtn');
-    if (b) b.addEventListener('click', function () { setEnabled(!enabled); });
-    syncBtn();
+
+    setLevel();
     /* Admin ayarları (Store) — dəyişəndə dərhal tətbiq olunur */
     if (window.Store) {
       var apply = function () { configure(window.Store.sound); };
@@ -460,7 +468,7 @@
   window.SFX = {
     play: play, stamp: stamp, preview: preview, result: result, previewResult: previewResult, vibrate: vibrate,
     get enabled() { return enabled; },
-    setEnabled: setEnabled, configure: configure, choose: choose,
+    setEnabled: setEnabled, configure: configure, stopPreview: stopPreview,
     get config() { return Object.assign({}, cfg); },
     defaults: DEFAULT, normalize: norm,
     packs: PACK_IDS.map(function (id) { return { id: id, name: PACKS[id].name, desc: PACKS[id].desc }; }),

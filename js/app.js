@@ -21,7 +21,7 @@ const EXAM_COUNT = 20;
 const EXAM_SECONDS = 20 * 60;
 const L = 'ABCDEFGH';
 const optL = k => L[k] || String(k + 1);
-const REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduced = () => document.documentElement.dataset?.motion === 'reduce' || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -32,7 +32,7 @@ const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { c
 const nice = n => { n = n.replace(/^Sıravi heyət\s*-\s*/i, '').replace(/\s+imtahan mövzuları üzrə nümunəvi suallar$/i, '').trim(); return n.charAt(0).toLocaleUpperCase('az') + n.slice(1); };
 const fmtSize = b => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.round(b / 1024) + ' KB';
 const mmss = s => { s = Math.max(0, Math.round(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
-const wait = ms => new Promise(r => setTimeout(r, REDUCED ? Math.min(ms, 80) : ms));
+const wait = ms => new Promise(r => setTimeout(r, reduced() ? Math.min(ms, 80) : ms));
 
 function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
@@ -107,10 +107,10 @@ function setupFrame(inner) {
   const isExam = S.mode === 'exam';
   exam.innerHTML = `
   <div class="coast">
-    <div class="sky" aria-hidden="true"></div>
+
     <div class="horizon">
-      <div class="overline">SeamanOG</div>
-      <h1>Dənizçi imtahanlarına<br>hazırlıq</h1>
+      <div class="overline">İmtahan mərkəzi</div>
+      <h1>Dənizçi imtahanlarına hazırlıq</h1>
     <label class="searchbox wide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
     <input id="sq" aria-label="Fənn axtar" type="search" autocomplete="off" placeholder="Fənn axtar" value="${esc(S.filter)}"></label></div>
   </div>
@@ -337,7 +337,7 @@ function playIntro(info) {
       </div></div>`);
     let skipped = false;
     $('#skip').onclick = () => { skipped = true; };
-    const step = async ms => { const end = Date.now() + (REDUCED ? 60 : ms); while (Date.now() < end && !skipped) await new Promise(r => setTimeout(r, 40)); };
+    const step = async ms => { const end = Date.now() + (reduced() ? 60 : ms); while (Date.now() < end && !skipped) await new Promise(r => setTimeout(r, 40)); };
     await step(720);
     if (!skipped) { $('#go').textContent = 'Uğurlar!'; await step(360); }
     await overlayClose(); resolve();
@@ -534,7 +534,7 @@ function verdict(p) {
 }
 
 function countUp(el, to, ms) {
-  if (REDUCED) { el.textContent = to; return; }
+  if (reduced()) { el.textContent = to; return; }
   const t0 = performance.now();
   const f = t => { const p = Math.min(1, (t - t0) / ms); el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(f); };
   requestAnimationFrame(f);
@@ -609,6 +609,7 @@ function renderResult(filter) {
 }
 
 document.addEventListener('keydown', e => {
+  if (document.querySelector('dialog[open], #admin:not([hidden]), #mariners')) return;
   if (V !== 'quiz' || !Q || !$('#exam').classList.contains('active') || !$('.qtext')) return;
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
   const it = Q.items[Q.i];
@@ -633,7 +634,7 @@ function matBody() {
   return h || '<p class="empty">Axtarışa uyğun sənəd tapılmadı.</p>';
 }
 function renderMat() {
-  mat.innerHTML = `<div class="coast"><div class="sky" aria-hidden="true"></div><div class="horizon"><div class="overline">PDF kitabxanası</div><h1>Materiallar</h1>
+  mat.innerHTML = `<div class="coast"><div class="horizon"><div class="overline">PDF kitabxanası</div><h1>Materiallar</h1>
   <label class="searchbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
   <input id="mq" aria-label="Sənəd axtar" type="search" autocomplete="off" placeholder="Sənəd axtar" value="${esc(mf)}"></label></div></div><div id="mbody">${matBody()}</div>`;
   bindSearch($('#mq'), v => { mf = v; $('#mbody').innerHTML = matBody(); if (window.FXObserve) window.FXObserve(mat); });

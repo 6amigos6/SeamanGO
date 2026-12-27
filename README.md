@@ -1,6 +1,18 @@
-# SeamanOG
+# SeamanOG v22
 
-Dənizçi imtahanlarına hazırlıq platforması — **İmtahan** və **Materiallar** bölmələri. Statik saytdır: `index.html` faylını birbaşa açmaq və ya istənilən statik hostinqdə (GitHub Pages, Netlify, Vercel və s.) yerləşdirmək olar.
+Dənizçi imtahanlarına hazırlıq platforması. Saytı statik HTTPS hostinqdə yerləşdirin. Canlı admin paneli üçün aşağıdakı ilkin quraşdırma lazımdır.
+
+## İlk quraşdırma
+
+1. Firebase Console-da mövcud Realtime Database məlumatlarını və qaydaları ehtiyat nüsxəyə köçürün. Əvvəlcə sınaq layihəsində yoxlayın.
+2. Authentication bölməsində Email/Password üsulunu aktivləşdirin. Users bölməsində admin hesabı yaradın və UID dəyərini götürün.
+3. Realtime Database → Data bölməsində kök səviyyədə `admins` obyekti yaradın. İçərisində açar həmin UID, dəyər isə boolean `true` olsun. Bu addımı yalnız Firebase Console-dan edin.
+4. Realtime Database → Rules bölməsinə `database.rules.json` qaydalarını tətbiq edin. Eyni bazada başqa tətbiqlər varsa onların qaydalarını da qoruyun. Faylı hostinqə köçürmək qaydaları avtomatik dəyişmir.
+5. Saytı HTTPS ilə yerləşdirin. Adi istifadəçi və admin hesabları ilə ayrıca yoxlayın. Səs paketini dəyişəndə ikinci cihazda seçim yenilənməlidir. Admin panelini bağlamaq sessiyanı bitirir.
+6. Lokal nümayiş üçün yalnız ayrıca sınaq nüsxəsində `js/config.js` faylını `window.APP_CONFIG = {};` şəklində saxlayın. Bu halda dəyişikliklər həmin brauzerdə qalır. Canlı saytda Firebase ayarlarını saxlayın.
+
+İstifadəçi statistikası və canlı baxış əvvəlki layihədən qalıb. Açıq sayğacların sui-istifadəsinə qarşı istifadə limitlərini izləyin və Firebase App Check tətbiqini qiymətləndirin. İstehsalda canlı baxışa ehtiyac yoxdursa `js/live.js` skriptini qoşmayın.
+
 
 ## Rejimlər və sual növləri
 
@@ -32,21 +44,21 @@ Bazada PDF-lərdən çıxarılmış **6000 real imtahan sualı** var (3 bölmə,
 Faiz dairəsi, düzgün/səhv/cavabsız statistikası, sərf olunan vaxt, orta sual vaxtı, səhvləri təkrar etmə düyməsi və sual-sual təfərrüatlı baxış.
 
 ## Peşəkar toxunuş səsi və animasiyalar
-- **Səs** (Web Audio API, heç bir audio fayl lazım deyil): toxunuş (`tap`), seçim, düzgün/səhv cavab, naviqasia, səhifə açılışı, geri sayım, bitiş, xəta. Başlıqdakı düymə ilə söndürmə/yandırma (seçim yadda saxlanılır), mobil cihazlarda toxunuş vibrasiyası.
+- İstifadəçi panelində yalnız səssiz rejim, animasiyaları azaltmaq, mövzu və mətn ölçüsü var. Səs paketi və səviyyəsi admin tərəfindən idarə edilir.
 - Kartlar, rejim seçimi və sual keçidləri üçün qısa animasiyalar. Düzgün cavab seçiləndə hissəciklər, yüksək nəticədə konfetti görünür.
 - Giriş ekranı təxminən 1,3 saniyə çəkir. “Keç” düyməsi ilə onu bağlamaq olar. Sistem animasiyaları azaltmaq üçün qurulubsa, keçidlər minimuma endirilir.
-- v21 dizaynı üçün `css/coast.css` və `images/coast.svg` fayllarını digər fayllarla birlikdə köçürün.
+- Dizayn üçün `css/style.css`, `css/coast.css` və `css/panels.css` fayllarını birlikdə köçürün.
 
 ## Admin panel
-İmtahan və ya Materiallar bölməsindəki axtarış xanasına `1006` yazın. Paneldə:
+İmtahan və ya Materiallar axtarışına `1006` yazdıqda canlı sistemdə admin hesabı ilə giriş forması açılır. Bu rəqəm yalnız qısayoldur.
 - bölmələri (Sıravi heyət / Xüsusi hazırlıq / Sertifikat-Diplom) aktiv və ya deaktiv etmək,
 - sualları, variantları və düzgün cavabı dəyişmək, sualı gizlətmək, yeni sual əlavə etmək, orijinala qaytarmaq,
 - dəyişikliklərin ehtiyat nüsxəsini (JSON) yükləmək və bərpa etmək.
 
 ## Səslər
-Admin paneldə **Səslər** bölməsi: **8 səs paketi** (Crystal, Soft, Digital, Marine, Arcade, Aqua, Arfa, Kosmos), hər səsi sınamaq, ümumi səviyyə, səs növlərinin (toxunuş / cavab / tik-tak / vibrasiya) açılıb-bağlanması. Admin paketi seçən kimi o **avtomatik olaraq bütün istifadəçilərə** tətbiq olunur (Firebase `exam_admin/sound`, səhifə yenilənmədən). Səs yalnız düymə və itemlərə basıb buraxanda çıxır; ekrana boş toxunuş və sürüşdürmə səs vermir. Səslər brauzerdə sintez olunur (fayl yoxdur).
+Səslər bölməsində 12 paket var. “Dinlə” yalnız önizləmədir. “Tətbiq et” bütün istifadəçilərin paketini dəyişir. Əvvəlki fərdi səs paketi seçimləri nəzərə alınmır.
 
-**Nəticə səsi:** test bitəndə faiz halqası dolarkən səs eyni sürətlə yüksəlir (rəqəm saymaqla sinxron), halqa dolanda nəticəyə uyğun final səsi çalınır (90%+ fanfar, 75%+ qələbə, 50%+ təsdiq, aşağı — yumşaq xəbərdarlıq). Admində “Nəticə səsi” düymələri ilə sınaq mümkündür.
+Nəticə səsi faiz göstəricisi ilə birlikdə yüksəlir. 75 və daha yüksək faizdə tamamlama, 50–74 faizdə təsdiq, aşağı nəticədə yumşaq xəbərdarlıq səsi çalınır.
 
 ## Admin panel dizaynı
 PC-də sabit sol menyu (ikonlu naviqasiya, tema, çıxış); planşet/telefonda yuxarı zolaq (tema + bağla) və aşağıda 6 bölməlik naviqasiya. Düymə, sahə və pəncərə ölçüləri vahiddir; kiçik ekranda pəncərələr alt-vərəq kimi açılır; 320 px-dən 1280 px-ə qədər üfüqi sürüşmə yoxdur.
@@ -68,13 +80,13 @@ Sağ yuxarıdakı düymə ilə **Day / Night / Blue** seçilir (admin paneldə d
 - **Günü sıfırla**: seçilmiş günün (bu gün və ya arxiv) bütün statistikası təsdiqdən sonra silinir; son sıfırlama vaxtı göstərilir. Geri qaytarmaq olmur.
 - **Baza vəziyyəti**: panel açılanda yazma/oxuma yoxlanılır; Firebase Rules problemi olarsa qırmızı xəbərdarlıq çıxır.
 - Admin panel açıq olduqda sayma müvəqqəti dayanır. Cihazı statistikadan həmişəlik çıxarmaq istəyirsinizsə, Statistika səhifəsindəki “Bu cihazı statistikadan çıxar” seçimindən istifadə edin (standart: sayılır).
-- Məlumatlar `js/config.js`-dəki `statsPath` (`exam_stats`) yolunda saxlanılır. Firebase Realtime Database Rules-da bu yol üçün də oxuma/yazma icazəsi verilməlidir:
+Statistika `exam_stats` yolunda saxlanılır. Hesabatları yalnız admin oxuyur. Ziyarətçi sayğacları müştəri tərəfindən göndərilir və müstəqil təsdiqlənmir.
   `"exam_stats": { ".read": true, ".write": true }`
 
 ## Canlı yenilənmə (Firebase)
 Admin dəyişiklikləri `js/config.js`-dəki Firebase layihəsinin `exam_admin` yolunda saxlanılır və `onValue` listener-i ilə bütün açıq səhifələrə dərhal ötürülür. Firebase əlçatan deyilsə sayt localStorage ilə işləməyə davam edir.
 
-Firebase Realtime Database Rules bölməsində `exam_admin` yolu üçün oxuma/yazma icazəsi verilməlidir. Brauzer tərəfdəki `1006` admin kodu sadə giriş mexanizmidir; ciddi qorunma üçün Firebase Authentication və istifadəçi əsaslı Rules tətbiq edin.
+İcazələr üçün v22 qaydalarından istifadə edin. İdarəetmə məlumatları istifadəçilərə oxumaq üçün açıqdır. Şifrələri və şəxsi məlumatları bu bölmədə saxlamayın.
 
 ## Fayl strukturu
 - `index.html` – giriş səhifəsi
@@ -95,15 +107,15 @@ Firebase Realtime Database Rules bölməsində `exam_admin` yolu üçün oxuma/y
 
 **Statistika.** “Bu gün (canlı)” kartı və **Günü sıfırla** düyməsi ən yuxarıdadır. Unikal ziyarətçi, orta qalma müddəti, Materiallara keçid, Rejimlər və Materiallar (Aç/Yüklə) hissələri silindi. “Ən çox daxil olunan fənlər” yalnız daxil olma sayı, orta nəticə və payı göstərir. Saat, bölmə, cihaz çubuqlarının və kartların üzərinə gələndə (telefonda toxunanda) qısa izah çıxır.
 
-**Canlı ekran.** “İndi saytda” siyahısında hər cihazın yanında **Canlı bax** düyməsi var. Cihaz yalnız admin baxdığı müddətdə ekranın nüsxəsini, sürüşməni, toxunuşları və hərəkətləri Firebase-ə (`exam_stats/live/<sessiya>`) göndərir; admin onu eyni ölçüdə, real vaxtda görür (toxunduğu yer və element yazılır). **X** və ya **Esc** ilə qayıdılır; bağlananda cihaz göndərməni dayandırır.
+**Canlı ekran.** “İndi saytda” siyahısında hər cihazın yanında **Canlı bax** düyməsi var. Cihaz istifadəçi razılıq verdikdən sonra yalnız admin baxdığı müddətdə ekranın nüsxəsini, sürüşməni, toxunuşları və hərəkətləri Firebase-ə (`exam_stats/live/<sessiya>`) göndərir; admin onu eyni ölçüdə, real vaxtda görür (toxunduğu yer və element yazılır). **X** və ya **Esc** ilə qayıdılır; bağlananda cihaz göndərməni dayandırır.
 
 **Deaktiv bölmə bug-ı.** Serverdən bölmələrin vəziyyəti gəlməmiş sayt hamısını “aktiv” sayırdı. İndi cavab gələnə qədər kartlarda “Yoxlanılır” yazılır və heç bir girişə icazə verilmir; fənn başlayanda və giriş animasiyasından sonra yenidən yoxlanılır.
 
-**Notice to Mariners.** Admin → Notice: növ (Məlumat/Mühüm/Təcili), başlıq, mətn, canlı önbaxış. Yayımlanan bildiriş sayta ilk daxil olan hər kəsə dənizçi bildirişi kartı kimi göstərilir; “Təsdiq edirəm”dən sonra həmin cihazda bir daha görünmür. Yenilədikdə və ya silib yenisini yaratdıqda yeni ID alır və hamıya yenidən göstərilir.
+**Notice to Mariners.** Admin → Bildirişlər. növ (Məlumat/Mühüm/Təcili), başlıq, mətn, canlı önbaxış. Yayımlanan bildiriş sayta ilk daxil olan hər kəsə dənizçi bildirişi kartı kimi göstərilir; “Təsdiq edirəm”dən sonra həmin cihazda bir daha görünmür. Yenilədikdə və ya silib yenisini yaratdıqda yeni ID alır və hamıya yenidən göstərilir.
 
 **Geri düyməsi.** Brauzer/kompüterin geri-irəli düymələri saytdan çıxarmır: imtahan → fənlər → bölmələr → Materiallar arasında bir addım geri qaytarır (davam edən imtahandan çıxanda təsdiq soruşur; admin panel də geri ilə bağlanır).
 
-Firebase Rules: `exam_stats/live` yolu üçün də `.read` / `.write` icazəsi olmalıdır (statistika ilə eyni qayda).
+Canlı baxışda yalnız admin izləməni başlada və kadrları oxuya bilər. İstifadəçi icazə verdikdən sonra paylaşım başlayır. O, paylaşımı istənilən an dayandıra bilər.
 
 
 ## Məlumat formatı və Canlı ekran (Live View) qeydləri
@@ -112,4 +124,4 @@ Firebase Rules: `exam_stats/live` yolu üçün də `.read` / `.write` icazəsi o
 - Canlı ekran (Live View) yeni variant düymələri (`A–H`, şəkilli `oi` variantları), açıq sual sahələri və nəticə kartları (`rv`) üçün aktual təsvir (`describe`) və sürətli nüsxə (`snapshot`) istifadə edir; nüsxələrdəki nisbi `images/...` şəkilləri bazanın öz URL-i əsasında yüklənir.
 
 ## Şəkil yükləmə üçün Firebase Rules (vacib)
-Sual şəkilləri `exam_images` yolunda saxlanılır. `database.rules.json` faylındakı `exam_images` blokunu Firebase Console → Realtime Database → Rules bölməsinə əlavə edin (mövcud digər qaydalarınızı saxlayın). Bu olmadan şəkil yüklənməyəcək.
+Sual şəkilləri `exam_images` yolunda saxlanılır. Qaydalar yalnız adminə yeni şəkil yazmağa icazə verir.

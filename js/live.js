@@ -27,7 +27,7 @@
   function snapshot(slim) {
     const body = document.body, clone = body.cloneNode(true);
     if (slim) clone.querySelectorAll('.rv, .review, .rv-list').forEach(el => { Array.from(el.children).slice(25).forEach(n => n.remove()); });
-    clone.querySelectorAll('script, noscript, #admin, #adm-mdl, iframe, video, audio, canvas').forEach(n => n.remove());
+    clone.querySelectorAll('script, noscript, .login, .share-request, #settings, #admin, #adm-mdl, iframe, video, audio, canvas').forEach(n => n.remove());
     const src = body.querySelectorAll('input, textarea'), dst = clone.querySelectorAll('input, textarea');
     if (src.length === dst.length) src.forEach((n, i) => {
       if (n.type === 'password') { dst[i].setAttribute('value', ''); return; }
@@ -70,7 +70,7 @@
 
   function start() {
     if (on) return; on = true; actLog = [];
-    try { ref.onDisconnect().remove(); } catch (e) {}
+
     mo = new MutationObserver(recs => { if (recs.some(r => !(r.type === 'attributes' && r.attributeName === 'style' && r.target.closest && r.target.closest('.cat, .btn, .tab')))) schedule(); });
     mo.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
     addEventListener('scroll', schedule, { passive: true });
@@ -82,7 +82,7 @@
     if (mo) { mo.disconnect(); mo = null; }
     removeEventListener('scroll', schedule); removeEventListener('resize', schedule);
     clearTimeout(pend); pend = 0;
-    try { ref.remove(); } catch (e) {}
+    ref.update({f:null,p:null,a:null}).catch(() => {});
   }
 
   document.addEventListener('pointerdown', e => { pressed = true; pointer(e, 'down'); }, true);
@@ -103,10 +103,32 @@
     setInterval(() => { if (on) frame(); }, 4000);
     return true;
   }
+  let promptBox, declined = false;
+  function hideShare() {
+    promptBox?.remove();
+    promptBox = null;
+  }
+  function askShare() {
+    if (declined || promptBox || document.querySelector('.login[open]')) return;
+    promptBox = document.createElement('aside');
+    promptBox.className = 'share-request';
+    promptBox.setAttribute('role','status');
+    promptBox.innerHTML = '<p>Admin bu səhifəni və toxunuşlarınızı canlı görmək istəyir. İcazə verirsiniz?</p><button class="btn sm">İmtina et</button><button class="btn sm pri">İcazə ver</button>';
+    document.body.appendChild(promptBox);
+    const [cancel,allow] = promptBox.querySelectorAll('button');
+    cancel.onclick = () => { declined = true; hideShare(); stop(); };
+    allow.onclick = () => {
+      if (!lastW || window.Stats.serverNow()-lastW >= WATCH_TTL || !window.Stats.active) { hideShare(); return; }
+      promptBox.querySelector('p').textContent = 'Canlı paylaşım aktivdir';
+      cancel.textContent = 'Dayandır';
+      allow.remove();
+      start();
+    };
+  }
   function check() {
     const S = window.Stats;
     const fresh = lastW && (S.serverNow() - lastW) < WATCH_TTL && S.active;
-    if (fresh) start(); else stop();
+    if (fresh) askShare(); else { declined = false; hideShare(); stop(); }
   }
   let tries = 0;
   const boot = setInterval(() => { if (init() || ++tries > 20) clearInterval(boot); }, 1000);

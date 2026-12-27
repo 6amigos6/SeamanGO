@@ -108,8 +108,8 @@
     if (value === undefined) delete o[last]; else o[last] = value;
   }
   async function mutate(path, value) {
-    setPath(path, value); emit();
-    if (!REMOTE || !rootRef) { saveLocal(); return; }
+    if (!REMOTE) { setPath(path, value); emit(); saveLocal(); return; }
+    if (!rootRef) throw new Error('Firebase bağlantısı yoxdur.');
     try {
       let ref = rootRef;
       path.forEach(part => { ref = ref.child(part); });
