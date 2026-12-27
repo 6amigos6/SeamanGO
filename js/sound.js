@@ -204,12 +204,12 @@
     select: function (t) { clip('menu', t, 0, 0, 2.6); },
     nav: function (t) { sa(t, 1); },
     open: function (t) { sa(t, 1); sa(t + 0.09, 1.5); },
-    /* rejimə giriş, variant, Əvvəlki / Növbəti = toxunma səsi */
-    mode: function (t) { this.tap(t); },
-    start: function (t) { this.tap(t); },
-    pick: function (t) { this.tap(t); },
-    next: function (t) { this.tap(t); },
-    prev: function (t) { this.tap(t); },
+    /* rejim, variant, Əvvəlki / Növbəti = bölmə açılışı səsi */
+    mode: function (t) { this.open(t); },
+    start: function (t) { this.open(t); },
+    pick: function (t) { this.open(t); },
+    next: function (t) { this.open(t); },
+    prev: function (t) { this.open(t); },
     correct: function (t) { clip('menu', t, 0, 0, 1.2); note(659.3, t + 0.02, 0.16, 0.2); note(987.8, t + 0.11, 0.34, 0.2); },
     wrong: function (t) { clip('menu', t, 0, 0, 1.2); note(311.1, t + 0.02, 0.18, 0.22); note(233.1, t + 0.13, 0.34, 0.22); },
     finish: function (t) { [1, 1.26, 1.5, 2].forEach(function (r, i) { sa(t + i * 0.12, r); }); },
