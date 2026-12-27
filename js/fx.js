@@ -47,7 +47,7 @@
   function palette() { return [tok('--acc2', '#38bdf8'), tok('--teal', '#2dd4bf'), tok('--acc', '#f59e0b'), tok('--ok', '#34d399'), '#818cf8', tok('--tx', '#ffffff')]; }
   function okPalette() { return [tok('--ok', '#34d399'), tok('--teal', '#0ea5b7'), tok('--tx', '#ffffff')]; }
   function burst(x, y, count, colors) {
-    if (document.documentElement.dataset.motion === "reduce" || REDUCED || !ensureCanvas()) return;
+    if (REDUCED || !ensureCanvas()) return;
     count = count || 22;
     colors = colors || palette();
     for (var i = 0; i < count; i++) {
@@ -62,7 +62,7 @@
     run();
   }
   function confetti() {
-    if (document.documentElement.dataset.motion === "reduce" || REDUCED || !ensureCanvas()) return;
+    if (REDUCED || !ensureCanvas()) return;
     var w = window.innerWidth, COLORS = palette();
     for (var i = 0; i < 130; i++) {
       parts.push({
@@ -85,7 +85,7 @@
 
   /* ---------- Scroll reveal ---------- */
   function initReveal() {
-    if (document.documentElement.dataset.motion === "reduce" || REDUCED || !('IntersectionObserver' in window)) return;
+    if (REDUCED || !('IntersectionObserver' in window)) return;
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
     }, { threshold: 0.08 });

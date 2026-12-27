@@ -7,21 +7,21 @@ const Stats = window.Stats || { page() {}, tab() {}, topic() {}, finish() {} };
 const FX = window.FX || { burst() {}, confetti() {} };
 const CAT = {
   siravi: { title: 'Sıravi heyət hazırlığı', desc: 'Gəmi sıravi heyəti üçün imtahan mövzuları' },
-  special: { title: 'Xüsusi hazırlıq', desc: 'Xüsusi hazırlıq kursları üzrə fənlər' },
-  certdip: { title: 'Sertifikat / Diplom', desc: 'Sertifikat və diplom imtahanı fənləri' }
+  special: { title: 'Xüsusi hazırlıq', desc: 'Xüsusi hazırlıq kursları üzrə fənnlər' },
+  certdip: { title: 'Sertifikat / Diplom', desc: 'Sertifikat və diplom imtahanı fənnləri' }
 };
 const ICON = {
-  siravi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><path d="M12 8v13M8 10h8M3 14q1 6 9 7 8-1 9-7M3 17v-3l3 1m12 0 3-1v3"/></svg>',
+  siravi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14v14H5z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>',
   special: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>',
   certdip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="5"/><path d="M8.5 13.5L7 21l5-3 5 3-1.5-7.5"/></svg>'
 };
-const MSG = 'Hazırda bu bölmə yenilənir. Tezliklə işlək vəziyyətdə olacaq.';
+const MSG = 'Hal hazırda bu bölümə yenilənir. Tezliklə işlək vəziyyətdə olacaq.';
 /* İmtahan rejimi qaydaları: random 20 sual, 20 dəqiqə, hər sualda 5 variant */
 const EXAM_COUNT = 20;
 const EXAM_SECONDS = 20 * 60;
 const L = 'ABCDEFGH';
 const optL = k => L[k] || String(k + 1);
-const reduced = () => document.documentElement.dataset?.motion === 'reduce' || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -32,7 +32,7 @@ const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { c
 const nice = n => { n = n.replace(/^Sıravi heyət\s*-\s*/i, '').replace(/\s+imtahan mövzuları üzrə nümunəvi suallar$/i, '').trim(); return n.charAt(0).toLocaleUpperCase('az') + n.slice(1); };
 const fmtSize = b => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.round(b / 1024) + ' KB';
 const mmss = s => { s = Math.max(0, Math.round(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
-const wait = ms => new Promise(r => setTimeout(r, reduced() ? Math.min(ms, 80) : ms));
+const wait = ms => new Promise(r => setTimeout(r, REDUCED ? Math.min(ms, 80) : ms));
 
 function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
@@ -106,32 +106,24 @@ const modeName = () => S.mode === 'exam' ? 'İmtahan rejimi' : 'Məşq rejimi';
 function setupFrame(inner) {
   const isExam = S.mode === 'exam';
   exam.innerHTML = `
-  <div class="coast">
-
-    <div class="horizon">
-      <div class="overline">İmtahan mərkəzi</div>
-      <h1>Dənizçi imtahanlarına hazırlıq</h1>
+  <div class="hero slim">
     <label class="searchbox wide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-    <input id="sq" aria-label="Fənn axtar" type="search" autocomplete="off" placeholder="Fənn axtar" value="${esc(S.filter)}"></label></div>
+    <input id="sq" type="search" autocomplete="off" placeholder="Fənn axtar" value="${esc(S.filter)}"></label>
   </div>
   <div class="mode-grid" role="radiogroup" aria-label="Rejim seçimi">
     <button class="mode-card ${!isExam ? 'on' : ''}" data-mode="practice" role="radio" aria-checked="${!isExam}">
       <span class="mode-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4a2 2 0 0 0-2-2H6.5A2.5 2.5 0 0 0 4 4.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></span>
-      <span class="mode-t">Məşq<small>Vaxt limiti yoxdur</small></span>
+      <span class="mode-t">Məşq</span>
     </button>
     <button class="mode-card ${isExam ? 'on' : ''}" data-mode="exam" role="radio" aria-checked="${isExam}">
       <span class="mode-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 3h5"/></svg></span>
-      <span class="mode-t">İmtahan<small>${EXAM_COUNT} sual · ${EXAM_SECONDS / 60} dəqiqə</small></span>
+      <span class="mode-t">İmtahan</span>
     </button>
   </div>
   <div id="body">${inner}</div>`;
   exam.querySelectorAll('.mode-card').forEach(b => b.onclick = () => {
     if (S.mode === b.dataset.mode) return;
-    S.mode = b.dataset.mode; SFX.play('select');
-    exam.querySelectorAll('.mode-card').forEach(card => {
-      card.classList.toggle('on', card === b);
-      card.setAttribute('aria-checked', card === b);
-    });
+    S.mode = b.dataset.mode; SFX.play('select'); renderSetup();
   });
   bindSearch($('#sq'), v => { S.filter = v; refreshBody(); });
 }
@@ -159,10 +151,9 @@ function bodyHTML() {
     h += `<div class="grid">${c.topics.map(t => topicCard(c, t)).join('')}</div>`;
     return h;
   }
-  return `<h2 class="sections-title">İmtahan bölmələri</h2><div class="cat-grid">${D.map(c => {
-    const wt = Store.loading, on = wt || Store.sectionActive(c.id), tn = c.topics.reduce((n, t) => n + qcount(t), 0);
-    return `<button class="cat reveal ${on ? '' : 'off'}${wt ? ' wait' : ''}" data-c="${c.id}"><span class="cat-ic">${ICON[c.id]}</span><span class="cat-t">${esc(CAT[c.id].title)}</span><span class="cat-d">${esc(CAT[c.id].desc)}</span>
-      <span class="cat-m"><span>${c.topics.length} fənn</span><span>${tn.toLocaleString('az')} sual</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></span><span class="badge ${wt ? 'wait' : on ? 'on' : 'off'}">${wt ? 'Yoxlanılır' : on ? 'Aktiv' : 'Yenilənir'}</span></button>`;
+  return `<div class="cat-grid">${D.map(c => {
+    const wt = Store.loading, on = wt || Store.sectionActive(c.id);
+    return `<button class="cat reveal ${on ? '' : 'off'}${wt ? ' wait' : ''}" data-c="${c.id}"><span class="cat-ic">${ICON[c.id]}</span><span class="cat-t">${esc(CAT[c.id].title)}</span><span class="badge ${wt ? 'wait' : on ? 'on' : 'off'}">${wt ? 'Yoxlanılır' : on ? 'Aktiv' : 'Yenilənir'}</span></button>`;
   }).join('')}</div>`;
 }
 
@@ -286,7 +277,7 @@ function overlayOpen(html) {
 }
 async function overlayClose() {
   const ov = $('#overlay'); const el = ov.firstElementChild; if (el) el.classList.add('out');
-  await wait(180); ov.innerHTML = ''; ov.hidden = true; document.body.classList.remove('lock');
+  await wait(450); ov.innerHTML = ''; ov.hidden = true; document.body.classList.remove('lock');
 }
 
 function seaScope() {
@@ -337,9 +328,14 @@ function playIntro(info) {
       </div></div>`);
     let skipped = false;
     $('#skip').onclick = () => { skipped = true; };
-    const step = async ms => { const end = Date.now() + (reduced() ? 60 : ms); while (Date.now() < end && !skipped) await new Promise(r => setTimeout(r, 40)); };
-    await step(720);
-    if (!skipped) { $('#go').textContent = 'Uğurlar!'; await step(360); }
+    const step = async ms => { const end = Date.now() + (REDUCED ? 60 : ms); while (Date.now() < end && !skipped) await new Promise(r => setTimeout(r, 40)); };
+    await step(1500);
+    for (const n of ['3', '2', '1']) {
+      if (skipped) break;
+      $('#go').textContent = n; SFX.play('tick');
+      await step(600);
+    }
+    if (!skipped) { $('#go').textContent = 'Uğurlar!'; await step(500); }
     await overlayClose(); resolve();
   });
 }
@@ -348,7 +344,7 @@ async function playFinish(title) {
   overlayOpen(`<div class="ov calc"><div class="ov-bg"></div>${WAVES}<div class="ov-in">${COMPASS}
     <div class="ov-cat">İmtahan tamamlandı</div><h2 class="ov-title small"><span class="w" style="--i:0">${esc(title)}</span></h2>
     <div class="calc-bars"><i></i><i></i><i></i><i></i></div><div class="ov-go show">Nəticələr hesablanır</div></div></div>`);
-  await wait(780); await overlayClose();
+  await wait(1900); await overlayClose();
 }
 
 /* ---------- timer ----------
@@ -464,10 +460,7 @@ function renderQ() {
   }).join('') + `</div>
     ${Q.i < n - 1 || answered < n ? `<div class="qnav-f"><button class="btn sm" id="fin2">İmtahanı bitir</button></div>` : ''}
   </section>`;
-  const changed = Q.visibleIndex !== Q.i;
-  Q.visibleIndex = Q.i;
   exam.innerHTML = h;
-  if (changed) $('.qcard').classList.add('arrive');
   window.scrollTo(0, y);
   const ta = $('#dcIn', exam);
   if (ta) ta.addEventListener('input', () => { it.typed = ta.value; });
@@ -506,7 +499,7 @@ function pick(k, btn) {
     SFX.vibrate(ok ? [30] : [60, 40, 60]);
     if (ok && btn && window.FX) {
       const r = btn.getBoundingClientRect();
-      FX.burst(r.left + r.width / 2, r.top + r.height / 2, 12, FX.okColors ? FX.okColors() : undefined);
+      FX.burst(r.left + r.width / 2, r.top + r.height / 2, 26, FX.okColors ? FX.okColors() : undefined);
     }
   } else {
     SFX.play('select');
@@ -534,7 +527,7 @@ function verdict(p) {
 }
 
 function countUp(el, to, ms) {
-  if (reduced()) { el.textContent = to; return; }
+  if (REDUCED) { el.textContent = to; return; }
   const t0 = performance.now();
   const f = t => { const p = Math.min(1, (t - t0) / ms); el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(f); };
   requestAnimationFrame(f);
@@ -609,7 +602,6 @@ function renderResult(filter) {
 }
 
 document.addEventListener('keydown', e => {
-  if (document.querySelector('dialog[open], #admin:not([hidden]), #mariners')) return;
   if (V !== 'quiz' || !Q || !$('#exam').classList.contains('active') || !$('.qtext')) return;
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
   const it = Q.items[Q.i];
@@ -625,7 +617,7 @@ function matBody() {
   const f = norm(mf.trim()); let h = '';
   D.forEach(c => {
     const ts = c.topics.filter(t => !f || norm(nice(t.name)).includes(f)); if (!ts.length) return;
-    h += `<h2>${esc(CAT[c.id].title)} <span class="pill">${ts.length}</span></h2><div class="mats">` + ts.map(t => {
+    h += `<h2>${esc(CAT[c.id].title)}</h2><div class="mats">` + ts.map(t => {
       const u = enc(t.pdf);
       return `<div class="mat"><div><div class="t">${esc(nice(t.name))}</div><div class="m">PDF · ${fmtSize(t.size)}</div></div>
       <div class="acts"><a class="btn pri" href="${u}" target="_blank" rel="noopener">Aç</a><a class="btn" href="${u}" download>Yüklə</a></div></div>`;
@@ -634,9 +626,9 @@ function matBody() {
   return h || '<p class="empty">Axtarışa uyğun sənəd tapılmadı.</p>';
 }
 function renderMat() {
-  mat.innerHTML = `<div class="coast"><div class="horizon"><div class="overline">PDF kitabxanası</div><h1>Materiallar</h1>
+  mat.innerHTML = `<div class="hero slim">
   <label class="searchbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-  <input id="mq" aria-label="Sənəd axtar" type="search" autocomplete="off" placeholder="Sənəd axtar" value="${esc(mf)}"></label></div></div><div id="mbody">${matBody()}</div>`;
+  <input id="mq" type="search" autocomplete="off" placeholder="Sənəd axtar" value="${esc(mf)}"></label></div><div id="mbody">${matBody()}</div>`;
   bindSearch($('#mq'), v => { mf = v; $('#mbody').innerHTML = matBody(); if (window.FXObserve) window.FXObserve(mat); });
 }
 

@@ -99,7 +99,7 @@
     lastBeat = Date.now();
     beatTimer = setInterval(beat, BEAT);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) beat(); });
-    /* Arxiv yalnız admin statistika bölməsini açanda hesablanır. */
+    setTimeout(function () { finalizePending().catch(function () {}); }, 6000);
   }
 
   function beat() {
@@ -221,7 +221,7 @@
     return s;
   }
 
-  /* Keçmiş günləri analiz edib arxivə yaz. Hər gün yalnız bir dəfə, admin tərəfindən. */
+  /* Keçmiş günləri analiz edib arxivə yaz. Hər gün yalnız bir dəfə, istənilən ziyarətçi/admin tərəfindən. */
   async function finalizePending() {
     if (!root) return 0;
     var snap = await ref('meta/days').once('value'), days = snap.val() || {}, today = dayKey(), n = 0;

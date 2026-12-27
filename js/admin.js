@@ -29,38 +29,24 @@ const NAV = [
   ['stats', 'Statistika', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'],
   ['sections', 'Bölmələr', '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'],
   ['sound', 'Səslər', '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>'],
-  ['notice', 'Bildirişlər', '<path d="M12 3v3M5 21V9l7-3 7 3v12M3 21h18M9 21v-5h6v5M12 10v2"/>'],
+  ['notice', 'Notice', '<path d="M12 3v3M5 21V9l7-3 7 3v12M3 21h18M9 21v-5h6v5M12 10v2"/>'],
   ['questions', 'Suallar', '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>'],
   ['backup', 'Ehtiyat', '<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>']
 ];
 const navBtns = () => NAV.map(n => `<button type="button" data-t="${n[0]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${n[2]}</svg><span>${n[1]}</span></button>`).join('');
 let themeEls = [];
 
-let opener;
-function navigate(next) {
-  if (!NAV.some(n => n[0] === next)) return;
-  tab = next;
-  renderMain();
-  root.scrollTop = 0;
-  const heading = $('#am h1');
-  if (heading) { heading.tabIndex = -1; heading.focus({preventScroll:true}); }
-  const item = $('.adm-tabs button.on');
-  if (item && item.offsetWidth) item.scrollIntoView({block:'nearest', inline:'center'});
-}
 function open() {
-  if (!root.hidden) return;
-  opener = document.activeElement;
-  document.querySelectorAll('body > .top, body > main, body > .foot').forEach(el => el.inert = true);
   root.innerHTML = `<div class="adm">
     <aside class="adm-side">
-      <div class="adm-brand"><b>Seaman<em>OG</em></b><span>İdarəetmə</span></div>
+      <div class="adm-brand"><b>İdarəetmə paneli</b><span>BY GASHAM</span></div>
       <nav class="adm-nav" aria-label="Bölmələr">${navBtns()}</nav>
       <div class="adm-theme"><span>Tema</span><div data-theme-slot></div></div>
       <button class="btn adm-exit" data-exit>Paneldən çıx</button>
     </aside>
     <div class="adm-col">
       <header class="adm-bar">
-        <div class="adm-brand"><b>Seaman<em>OG</em></b><span>İdarəetmə</span></div>
+        <div class="adm-brand"><b>İdarəetmə paneli</b><span>BY GASHAM</span></div>
         <div class="adm-bar-r"><div data-theme-slot></div>
           <button class="adm-x" data-exit aria-label="Paneldən çıx" title="Paneldən çıx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       </header>
@@ -74,16 +60,12 @@ function open() {
   if (window.Stats) window.Stats.pause(); /* admin panel açıq olduqda sayma müvəqqəti dayanır */
   if (window.Theme) root.querySelectorAll('[data-theme-slot]').forEach(slot => { const el = window.Theme.segmented(); slot.appendChild(el); themeEls.push(el); });
   root.querySelectorAll('[data-exit]').forEach(b => b.onclick = close);
-  root.querySelectorAll('.adm-nav, .adm-tabs').forEach(n => n.onclick = e => { const b = e.target.closest('button'); if (b) { navigate(b.dataset.t); } });
+  root.querySelectorAll('.adm-nav, .adm-tabs').forEach(n => n.onclick = e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.t; renderMain(); root.scrollTop = 0; root.scrollTop = 0; } });
   if (unsub) unsub();
   unsub = Store.subscribe(() => { if (!root.hidden && tab !== 'stats' && tab !== 'sound' && tab !== 'notice') renderMain(true); });
-  navigate(tab);
+  renderMain();
 }
 function close(fromPop) {
-  stopDemo();
-  document.querySelectorAll('body > .top, body > main, body > .foot').forEach(el => el.inert = false);
-  if (opener?.isConnected) opener.focus({preventScroll:true});
-  if (Store.remote && window.firebase?.auth) firebase.auth().signOut().catch(() => toast('Hesabdan çıxmaq alınmadı.'));
   if (window.Notice) setTimeout(window.Notice.check, 0);
   if (liveClose) { try { liveClose(); } catch (e) {} liveClose = null; }
   tipHide(); tipEl = null;
@@ -93,15 +75,11 @@ const $ = (s, r = root) => r.querySelector(s);
 
 function renderMain(keepScroll) {
   const am = $('#am'); if (!am) return;
-  stopDemo();
   const y = root.scrollTop;
   root.querySelectorAll('.adm-nav button, .adm-tabs button').forEach(b => { const on = b.dataset.t === tab; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   if (tab !== 'stats') stopStats();
   ({ overview, stats, sections, sound, notice, questions, backup })[tab](am);
   if (keepScroll) root.scrollTop = y;
-  else if (!matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.dataset.motion !== 'reduce') {
-    am.animate?.([{opacity:.45,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:185,easing:'ease-out'});
-  }
 }
 
 /* ---------- İcmal ---------- */
@@ -116,18 +94,15 @@ function overview(am) {
   const c = Store.counts();
   const tq = D.reduce((n, x) => n + x.topics.reduce((m, t) => m + t.questions.length, 0), 0);
   const [sc, st, sd] = syncInfo();
-  am.innerHTML = `<h1>İcmal</h1><p class="sub">Suallar, bölmələr və bağlantı vəziyyəti</p>
+  am.innerHTML = `<h1>İcmal</h1><p class="sub">Saytın ümumi vəziyyəti</p>
   <div class="a-kpis">
-    <div class="a-kpi"><b>${tq.toLocaleString('az')}</b><span>Baza sualları</span></div>
+    <div class="a-kpi"><b>${tq.toLocaleString('az')}</b><span>PDF-lərdən gələn sual</span></div>
     <div class="a-kpi"><b>${c.edited}</b><span>Redaktə olunmuş</span></div>
     <div class="a-kpi"><b>${c.hidden}</b><span>Gizlədilmiş</span></div>
     <div class="a-kpi"><b>${c.custom}</b><span>Əlavə edilmiş</span></div></div>
   <div class="card a-sync ${sc}"><div class="dot"></div><div><b>${st}</b><p>${sd}</p></div></div>
-  <h2>Tez keçidlər</h2>
-  <div class="shortcuts">${NAV.filter(n=>['questions','sound','notice'].includes(n[0])).map(n=>`<button type="button" data-jump="${n[0]}"><svg viewBox="0 0 24 24" aria-hidden="true">${n[2]}</svg><span>${n[1]}</span><span aria-hidden="true">↗</span></button>`).join('')}</div>
-  <h2>Bölmələrin vəziyyəti</h2>
+  <h2>Bölmə statusları</h2>
   <div class="a-list">${D.map(x => { const on = Store.sectionActive(x.id); return `<div class="a-row"><div><b>${CATN[x.id]}</b><span>${x.topics.length} fənn</span></div><span class="badge ${on ? 'on' : 'off'}">${on ? 'Aktiv' : 'Deaktiv'}</span></div>`; }).join('')}</div>`;
-  am.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => navigate(b.dataset.jump));
 }
 
 /* ---------- Statistika ---------- */
@@ -220,7 +195,7 @@ function stats(am) {
   <h2>Sistem</h2><div id="st-health"></div><div class="a-list" id="st-dev"></div>`;
   const warn = (cls, t, d) => { $('#st-warn').innerHTML = `<div class="card a-sync ${cls}"><div class="dot"></div><div><b>${t}</b><p>${d}</p></div></div>`; };
   if (!S || !S.remote) { warn('warn', 'Statistika söndürülüb', 'Statistika yalnız Firebase Realtime Database bağlantısı ilə işləyir. js/config.js faylında Firebase ünvanını yoxlayın.'); return; }
-  const permErr = () => warn('bad', 'Statistika bazasına çıxış yoxdur', 'Firebase Realtime Database Rules bölməsində admin hesabının icazələrini yoxlayın.');
+  const permErr = () => warn('bad', 'Statistika bazasına çıxış yoxdur', 'Firebase Realtime Database Rules bölməsində “exam_stats” yolu üçün oxuma və yazma icazəsi verin.');
   const live = () => stToken === my;
 
   /* Baza vəziyyəti: yazma xətaları gizlədilmir */
@@ -230,9 +205,9 @@ function stats(am) {
     if (!live()) return;
     const h = S.health;
     let cls = 'warn', t = 'Bağlantı yoxlanılır…', d = 'Oxuma və yazma icazəsi sınaqdan keçirilir.';
-    if (h.lastErr) { cls = 'bad'; t = 'Statistikanın yazılmasında xəta var'; d = `Məlumat bazaya yazıla bilmir (${esc(h.lastErr)}). Firebase Realtime Database Rules-da admin hesabının icazələrini yoxlayın — əks halda ziyarətçilərin fəaliyyəti sayılmır.`; }
+    if (h.lastErr) { cls = 'bad'; t = 'Statistikanın yazılmasında xəta var'; d = `Məlumat bazaya yazıla bilmir (${esc(h.lastErr)}). Firebase Realtime Database Rules-da “exam_stats” yolu üçün <b>.read</b> və <b>.write</b> icazəsi verin — əks halda ziyarətçilərin fəaliyyəti sayılmır.`; }
     else if (probe.s === 'ok') { cls = 'ok'; t = 'Statistika bazası işləyir'; d = 'Oxuma və yazma yoxlanıldı. Ziyarətçilərin məşq və imtahanları avtomatik qeydə alınır.'; }
-    else if (probe.s === 'err') { cls = 'bad'; t = 'Statistika bazasına yazmaq/oxumaq olmur'; d = esc(probe.msg) + ' Firebase Rules-da admin hesabının icazələrini yoxlayın.'; }
+    else if (probe.s === 'err') { cls = 'bad'; t = 'Statistika bazasına yazmaq/oxumaq olmur'; d = esc(probe.msg) + ' Firebase Rules-da “exam_stats” yolu üçün <b>.read</b> və <b>.write</b> icazəsi verin.'; }
     healthBox.innerHTML = `<div class="card a-sync ${cls}"><div class="dot"></div><div style="flex:1"><b>${t}</b><p>${d}</p></div><button class="btn sm" id="st-test">Yenidən yoxla</button></div>`;
     $('#st-test').onclick = runProbe;
   };
@@ -341,13 +316,7 @@ const PACK_ART = {
   harp: ['#fde68a', '#f59e0b', '<path d="M7 3c5 0 10 2 10 7 0 4-3 7-7 11V3zM7 3v18M10 7.5l7 1.5M10 12l6.2.6M10 16.5l4-1"/>'],
   space: ['#a5b4fc', '#6366f1', '<circle cx="12" cy="12" r="3.2"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(-25 12 12)"/><path d="M19 4.5l.5 1.2 1.2.5-1.2.5-.5 1.2-.5-1.2-1.2-.5 1.2-.5z"/>']
 };
-let sndDemo = [], playing = null;
-function stopDemo() {
-  sndDemo.forEach(clearTimeout);
-  sndDemo = [];
-  if (playing) { playing.textContent = 'Dinlə'; playing.setAttribute('aria-pressed','false'); playing = null; }
-  window.SFX?.stopPreview?.();
-}
+let sndDemo = null;
 function sound(am) {
   const cur = Store.sound, S = window.SFX;
   if (!S) { am.innerHTML = '<h1>Səslər</h1><p class="empty">Səs modulu yüklənməyib.</p>'; return; }
@@ -359,19 +328,13 @@ function sound(am) {
     ['vibe', 'Vibrasiya (telefon)', 'Cavab verəndə yüngül titrəmə']
   ];
   S.packs.forEach(p => { PACK_ART[p.id] = PACK_ART[p.id] || PACK_ART.digital; });
-  am.innerHTML = `<h1>Səs studiyası</h1><p class="sub">Paketləri dinləyin. “Tətbiq et” seçimi bütün istifadəçilər üçün səsi dəyişir.</p>
-  <div class="studio-summary"><div><small>Aktiv paket</small><b>${esc(S.packs.find(p=>p.id===cur.pack)?.name || cur.pack)}</b></div>
-    <div class="meter" aria-hidden="true">${[8,17,26,11,20,35,46,24,13,30,21,15,27,20,8].map(n=>`<i style="height:${n}px"></i>`).join('')}</div>
-    <strong>${cur.vol}%</strong></div>
-  <h2>Səs paketləri <span class="pill">${S.packs.length}</span></h2>
-  <div class="snd-packs">${S.packs.map(p => `
-    <div class="card snd-pack ${cur.pack === p.id ? 'on' : ''}">
+  am.innerHTML = `<h1>Səslər</h1><p class="sub">Bütün istifadəçilər üçün səs paketi və səviyyəsi. Dəyişikliklər dərhal, səhifə yenilənmədən tətbiq olunur.</p>
+  <h2>Səs paketi</h2>
+  <div class="snd-packs" role="radiogroup" aria-label="Səs paketi">${S.packs.map(p => `
+    <div class="card snd-pack ${cur.pack === p.id ? 'on' : ''}" role="radio" aria-checked="${cur.pack === p.id}" tabindex="0" data-p="${p.id}">
       <span class="snd-ic" style="background:linear-gradient(145deg,${PACK_ART[p.id][0]},${PACK_ART[p.id][1]})">${svg(p.id)}</span>
       <div class="snd-tx"><b>${p.name}</b><small>${p.desc}</small></div>
-      <div class="snd-act">
-        <button class="btn sm" data-demo="${p.id}" aria-pressed="false" aria-label="${p.name} sınağı">Dinlə</button>
-        <button class="btn sm" data-p="${p.id}" aria-label="${p.name} paketini tətbiq et" ${cur.pack === p.id ? 'disabled' : ''}>${cur.pack === p.id ? '✓ Aktiv' : 'Tətbiq et'}</button>
-      </div>
+      <div class="snd-act"><button class="btn sm" data-demo="${p.id}" aria-label="${p.name} paketini dinlə">Dinlə</button><span class="snd-ck">${cur.pack === p.id ? 'Seçilib' : ''}</span></div>
     </div>`).join('')}</div>
   <h2>Səsləri sına</h2>
   <div class="snd-test">${S.events.map(e => `<button class="btn sm" data-e="${e.id}">${e.name}</button>`).join('')}</div>
@@ -385,38 +348,20 @@ function sound(am) {
   <div class="a-list">${rows.map(([k, t, d]) => `<div class="a-row"><div class="grow"><b>${t}</b><span>${d}</span></div>
     <div class="a-sw"><span class="badge ${cur[k] ? 'on' : 'off'}">${cur[k] ? 'Aktiv' : 'Söndürülüb'}</span><button class="sw ${cur[k] ? 'on' : ''}" role="switch" aria-checked="${cur[k]}" aria-label="${t}" data-k="${k}"><i></i></button></div></div>`).join('')}</div>
   <div class="snd-foot"><button class="btn" id="sreset">Standart ayarlara qaytar</button></div>
-  <p class="note st-note">İstifadəçilər öz cihazlarında səssiz rejimi aktivləşdirə bilərlər.</p>`;
+  <p class="note st-note">Hər istifadəçi saytın yuxarısındakı dinamik düyməsi ilə səsi öz cihazında söndürə bilər. Ekrana boş toxunuş və sürüşdürmə heç vaxt səs vermir — səs yalnız düymə və itemlərə basanda çıxır.</p>`;
 
-  const save = async (patch, msg) => {
-    if (am.getAttribute('aria-busy') === 'true') return;
-    stopDemo();
-    am.setAttribute('aria-busy','true');
-    try { await Store.setSound(patch); if (msg) toast(msg); }
-    catch (e) { toast(e.message); }
-    finally {
-      am.removeAttribute('aria-busy');
-      S.configure(Store.sound);
-      if (am.isConnected && tab === 'sound') renderMain(true);
-    }
-  };
-  am.querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
-    const pack = S.packs.find(p => p.id === b.dataset.p);
-    if (pack) save({ pack: pack.id }, 'Aktiv paket · ' + pack.name);
+  const save = async (patch, msg) => { try { await Store.setSound(patch); S.configure(Store.sound); if (msg) toast(msg); } catch (e) { toast(e.message); } renderMain(true); };
+  const pick = id => { if (Store.sound.pack === id) return; S.configure(Object.assign({}, Store.sound, { pack: id })); S.preview(id, 'select'); save({ pack: id }, 'Səs paketi: ' + S.packs.find(p => p.id === id).name); };
+  am.querySelectorAll('.snd-pack').forEach(c => {
+    c.onclick = e => { if (e.target.closest('[data-demo]')) return; pick(c.dataset.p); };
+    c.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === c) { e.preventDefault(); pick(c.dataset.p); } };
   });
   am.querySelectorAll('[data-demo]').forEach(b => b.onclick = e => {
-    e.stopPropagation();
-    const stop = playing === b;
-    stopDemo();
-    if (stop) return;
-    playing = b;
-    b.setAttribute('aria-pressed','true');
-    b.textContent = 'Dayandır';
-    S.preview(b.dataset.demo, 'tap');
-    ['select','correct','wrong'].forEach((n,i) => sndDemo.push(setTimeout(() => S.preview(b.dataset.demo,n), 440 + i*700)));
-    sndDemo.push(setTimeout(stopDemo,2750));
+    e.stopPropagation(); clearTimeout(sndDemo); const id = b.dataset.demo;
+    ['tap', 'select', 'correct', 'wrong'].forEach((n, i) => setTimeout(() => S.preview(id, n), i * 700));
   });
-  am.querySelectorAll('.snd-test [data-e]').forEach(b => b.onclick = () => { stopDemo(); S.preview(Store.sound.pack,b.dataset.e); });
-  am.querySelectorAll('.snd-test [data-r]').forEach(b => b.onclick = () => { stopDemo(); S.previewResult(Store.sound.pack,+b.dataset.r); });
+  am.querySelectorAll('.snd-test [data-e]').forEach(b => b.onclick = () => S.preview(Store.sound.pack, b.dataset.e));
+  am.querySelectorAll('.snd-test [data-r]').forEach(b => b.onclick = () => S.previewResult(Store.sound.pack, +b.dataset.r));
   const sv = $('#sv', am), svv = $('#svv', am); let last = 0;
   sv.oninput = () => {
     svv.textContent = sv.value + '%'; S.configure(Object.assign({}, Store.sound, { vol: +sv.value }));
@@ -847,7 +792,7 @@ function liveView(id, label) {
   const hostEl = document.createElement('div'); hostEl.id = 'lv'; hostEl.className = 'lv';
   hostEl.innerHTML = `<div class="lv-bar"><div class="lv-ttl"><span class="lv-st" id="lv-st"></span><div><b>${esc(label || 'Cihaz')}</b><small id="lv-sub">Bağlanır…</small></div></div>
       <button class="lv-x" id="lv-x" aria-label="Bağla (Esc)" title="Bağla (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div class="lv-body"><div class="lv-stage" id="lv-stage"><div class="lv-wait" id="lv-wait"><span class="lv-spin"></span><p>İstifadəçinin icazəsi və ekranı gözlənilir…</p></div>
+    <div class="lv-body"><div class="lv-stage" id="lv-stage"><div class="lv-wait" id="lv-wait"><span class="lv-spin"></span><p>Cihazdan ekran gözlənilir…</p></div>
       <div class="lv-dev" id="lv-dev" hidden><iframe id="lv-fr" title="İstifadəçi ekranı" sandbox="allow-same-origin" tabindex="-1"></iframe><div class="lv-ptr" id="lv-ptr" hidden><i></i></div><div class="lv-tag" id="lv-tag" hidden></div></div></div>
       <aside class="lv-feed"><h4>Son hərəkətlər</h4><ol id="lv-log"><li class="empty">Hələ hərəkət yoxdur.</li></ol></aside></div>`;
   root.appendChild(hostEl);
@@ -886,7 +831,6 @@ function liveView(id, label) {
   }
 
   /* baxış işarəsi: hər 5 saniyədən bir (cihaz yalnız bu zaman ekran göndərir) */
-  ref.onDisconnect().remove().catch(() => {});
   const beat = () => { try { ref.child('w').set(S.serverNow()); } catch (e) {} };
   beat(); const bt = setInterval(beat, 5000);
   const offF = ref.child('f').on('value', s => { const v = s.val(); if (v) apply(v); });
@@ -911,7 +855,7 @@ function liveView(id, label) {
   function closeLv() {
     if (!alive) return; alive = false;
     clearInterval(bt); clearTimeout(tagT);
-    try { ref.child('f').off('value', offF); ref.child('p').off('value', offP); ref.child('a').off('value', offA); ref.remove().catch(() => {}); } catch (e) {}
+    try { ref.child('f').off('value', offF); ref.child('p').off('value', offP); ref.child('a').off('value', offA); ref.child('w').remove(); } catch (e) {}
     try { offO(); } catch (e) {}
     window.removeEventListener('resize', fit); document.removeEventListener('keydown', onKey, true);
     hostEl.remove();
@@ -980,6 +924,6 @@ function notice(am) {
   };
 }
 
-window.Admin = { open: () => window.AdminAccess.request(open), close, isOpen: () => !root.hidden };
+window.Admin = { open, close, isOpen: () => !root.hidden };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !root.hidden && !$('#adm-mdl').innerHTML && !$('#lv')) close(); });
 })();
