@@ -43,7 +43,7 @@ Faiz dairəsi, düzgün/səhv/cavabsız statistikası, sərf olunan vaxt, orta s
 - dəyişikliklərin ehtiyat nüsxəsini (JSON) yükləmək və bərpa etmək.
 
 ## Səslər
-Admin paneldə **Səslər** bölməsi: **8 səs paketi** (Crystal, Soft, Digital, Marine, Arcade, Aqua, Arfa, Kosmos), hər səsi sınamaq, ümumi səviyyə, səs növlərinin (toxunuş / cavab / tik-tak / vibrasiya) açılıb-bağlanması. Admin paketi seçən kimi o **avtomatik olaraq bütün istifadəçilərə** tətbiq olunur (Firebase `exam_admin/sound`, səhifə yenilənmədən). Səs yalnız düymə və itemlərə basıb buraxanda çıxır; ekrana boş toxunuş və sürüşdürmə səs vermir. Səslər brauzerdə sintez olunur (fayl yoxdur).
+Admin paneldə **Səslər** bölməsi: **5 səs paketi** (Crystal, Soft, Marine, Aqua, GTA Menyu), hər səsi sınamaq, ümumi səviyyə, səs növlərinin (toxunuş / cavab / tik-tak / vibrasiya) açılıb-bağlanması. Admin paketi seçən kimi o **avtomatik olaraq bütün istifadəçilərə** tətbiq olunur (Firebase `exam_admin/sound`, səhifə yenilənmədən). Səs yalnız düymə və itemlərə basıb buraxanda çıxır; ekrana boş toxunuş və sürüşdürmə səs vermir. Səslər brauzerdə sintez olunur (fayl yoxdur).
 
 **Nəticə səsi:** test bitəndə faiz halqası dolarkən səs eyni sürətlə yüksəlir (rəqəm saymaqla sinxron), halqa dolanda nəticəyə uyğun final səsi çalınır (90%+ fanfar, 75%+ qələbə, 50%+ təsdiq, aşağı — yumşaq xəbərdarlıq). Admində “Nəticə səsi” düymələri ilə sınaq mümkündür.
 

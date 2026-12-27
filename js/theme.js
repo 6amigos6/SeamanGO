@@ -53,7 +53,7 @@
     if (!wrap || !btn || !menu) return;
     menu.innerHTML = THEMES.map(function (t) {
       return '<button type="button" class="theme-opt" role="menuitemradio" data-t="' + t.id + '" aria-checked="false" tabindex="-1">' +
-        '<span class="theme-sw sw-' + t.id + '">' + t.icon + '</span>' +
+        '<span class="tp tp-' + t.id + '" aria-hidden="true"><i class="tp-orb"></i><i class="tp-sea"></i><i class="tp-sea two"></i></span>' +
         '<span class="theme-tx"><b>' + t.name + '</b><small>' + t.desc + '</small></span>' +
         '<svg class="theme-ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>';
     }).join('');
@@ -79,12 +79,22 @@
     btn.addEventListener('click', function () { if (isOpen()) close(); else open(); });
     btn.addEventListener('keydown', function (e) { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!isOpen()) open(); } });
     items.forEach(function (b) {
-      b.addEventListener('click', function () { set(b.dataset.t); sfx(); close(true); });
+      b.addEventListener('click', function () {
+        var id = b.dataset.t, r = b.getBoundingClientRect();
+        sfx(); close(true);
+        if (id === current || REDUCED || !document.startViewTransition) return set(id);
+        /* yeni tema seçilən kartdan dalğa kimi yayılır */
+        root.style.setProperty('--vx', r.left + r.width / 2 + 'px');
+        root.style.setProperty('--vy', r.top + r.height / 2 + 'px');
+        root.classList.add('vt');
+        document.startViewTransition(function () { set(id, { silent: true }); })
+          .finished.finally(function () { root.classList.remove('vt'); });
+      });
     });
     menu.addEventListener('keydown', function (e) {
       var i = items.indexOf(document.activeElement);
-      if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
-      else if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+      else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
       else if (e.key === 'Home') { e.preventDefault(); items[0].focus(); }
       else if (e.key === 'End') { e.preventDefault(); items[items.length - 1].focus(); }
       else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); }
