@@ -3238,3 +3238,22 @@ img, video, canvas, iframe { max-width: 100%; }
 .mn-meta dd { white-space: nowrap; font-size: .82rem; }
 .mn .mn-meta div { padding-left: 12px; }
 .mn .mn-meta div:first-child { padding-left: 20px; }
+
+/* v20: sual redaktoru */
+.qed .ei { width: 17px; height: 17px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.qed .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; border-radius: 10px; }
+.qed .ed-imgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 12px; align-items: stretch; }
+.qed .ed-imgs figure { display: flex; flex-direction: column; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 14px; }
+.qed .ed-imgs img { width: 100%; max-width: 100%; height: 150px; max-height: none; object-fit: contain; border: 0; border-radius: 8px; background: rgba(127,127,127,.1); }
+.qed .ed-imgs figcaption { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.qed .ed-up { flex-direction: column; gap: 6px; min-height: 120px; border: 2px dashed var(--line-hi); border-radius: 14px; background: transparent; cursor: pointer; }
+.qed .ed-up .ei { width: 26px; height: 26px; }
+.qed .ed-up small { font-weight: 400; opacity: .65; }
+.qed .orows { display: grid; gap: 8px; }
+.qed .orow { display: flex; align-items: center; gap: 8px; margin: 0; }
+.qed .orow-c { flex: 1; min-width: 0; }
+.qed .orow-c input { width: 100%; min-height: 42px; }
+.qed .ed-rm { width: 42px; padding: 0; flex: 0 0 auto; }
+.qed .ed-add { width: 100%; margin-top: 10px; border: 1px dashed var(--line-hi); background: transparent; }
+.qed > .row.end { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 560px) { .qed > .row.end .sp { display: none; } .qed > .row.end .btn { flex: 1 1 40%; } }

@@ -33,8 +33,9 @@ Faiz dairəsi, düzgün/səhv/cavabsız statistikası, sərf olunan vaxt, orta s
 
 ## Peşəkar toxunuş səsi və animasiyalar
 - **Səs** (Web Audio API, heç bir audio fayl lazım deyil): toxunuş (`tap`), seçim, düzgün/səhv cavab, naviqasia, səhifə açılışı, geri sayım, bitiş, xəta. Başlıqdakı düymə ilə söndürmə/yandırma (seçim yadda saxlanılır), mobil cihazlarda toxunuş vibrasiyası.
-- **Kursor/animasiya sistemi** (`js/fx.js`): sadə və donmadan — xüsusi kursor yoxdur; toxunuş dalğası (ripple), düzgün cavabda hissəcik partlaması, nəticədə konfetti, bölmə kartlarında 3D tilt, düymələrdə maqnit effekti, sürüşdürmə ilə kartların açılışı.
-- İmtahanın giriş (kompas, geri sayım) və bitiş (hesablama) animasiyaları; `prefers-reduced-motion` aktivdirsə bütün animasiyalar avtomatik söndürülür.
+- Kartlar, rejim seçimi və sual keçidləri üçün qısa animasiyalar. Düzgün cavab seçiləndə hissəciklər, yüksək nəticədə konfetti görünür.
+- Giriş ekranı təxminən 1,3 saniyə çəkir. “Keç” düyməsi ilə onu bağlamaq olar. Sistem animasiyaları azaltmaq üçün qurulubsa, keçidlər minimuma endirilir.
+- v21 dizaynı üçün `css/coast.css` və `images/coast.svg` fayllarını digər fayllarla birlikdə köçürün.
 
 ## Admin panel
 İmtahan və ya Materiallar bölməsindəki axtarış xanasına `1006` yazın. Paneldə:

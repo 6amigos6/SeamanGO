@@ -304,11 +304,8 @@ function sections(am) {
 /* ---------- Səslər ---------- */
 const PACK_ART = {
   coast: ['#fde68a', '#fb923c', '<path d="M3 12h2M7 7v10M11 4v16M15 8v8M19 10v4"/>'],
-  metro: ['#cbd5e1', '#64748b', '<path d="M3 12h2M7 7v10M11 4v16M15 8v8M19 10v4"/>'],
   neon: ['#f0abfc', '#22d3ee', '<path d="M3 12h2M7 7v10M11 4v16M15 8v8M19 10v4"/>'],
-  console: ['#bae6fd', '#60a5fa', '<path d="M3 12h2M7 7v10M11 4v16M15 8v8M19 10v4"/>'],
   hacker: ['#86efac', '#22c55e', '<path d="M5 8l4 4-4 4M12 17h7"/>'],
-  cyber: ['#a5f3fc', '#818cf8', '<path d="M13 3L5 14h6l-1 7 9-12h-6z"/>'],
   gtamenu: ['#e2e8f0', '#94a3b8', '<path d="M3 12h2M7 7v10M11 4v16M15 8v8M19 10v4"/>'],
   crystal: ['#7dd3fc', '#38bdf8', '<path d="M12 3l6 6-6 12L6 9z"/><path d="M6 9h12M9 3l-3 6 6 12M15 3l3 6-6 12"/>'],
   soft: ['#fcd9a8', '#f5b942', '<circle cx="12" cy="12" r="3.2"/><path d="M5.5 8.5a8 8 0 0 0 0 7M18.5 8.5a8 8 0 0 1 0 7M2.8 6.5a12 12 0 0 0 0 11M21.2 6.5a12 12 0 0 1 0 11"/>'],
@@ -647,7 +644,7 @@ function editor(q, tid) {
       midHtml = `<div class="f">Cavab variantları <span class="note">Düzgün cavabı işarələyin · variant sayı ${MIN}–${MAX} ola bilər</span></div>
       <label class="dc-check"><input type="checkbox" id="anone" ${noAns ? 'checked' : ''}><span>Düzgün cavab işarələnməyib (mənbədə cavab yoxdur · a = -1)</span></label>
       <div class="orows">${rows.map((r, i) => `<div class="orow"><label class="rad"><input type="radio" name="ca" value="${i}" ${!noAns && i === a ? 'checked' : ''} ${noAns ? 'disabled' : ''}><span class="k">${L[i] || (i + 1)}</span></label>
-        <div class="orow-c"><input type="text" class="oi" data-i="${i}" value="${esc(r.t)}" placeholder="Variant ${L[i] || (i + 1)}">${r.im ? `<img class="oed-im" src="${enc(r.im)}" alt="Variant şəkli">` : ''}</div>${rows.length > MIN ? `<button class="btn sm" data-rm="${i}">Sil</button>` : ''}</div>`).join('')}</div>
+        <div class="orow-c"><input type="text" class="oi" data-i="${i}" value="${esc(r.t)}" placeholder="Variant ${L[i] || (i + 1)}">${r.im ? `<img class="oed-im" src="${enc(r.im)}" alt="Variant şəkli">` : ''}</div>${rows.length > MIN ? `<button type="button" class="btn sm dng ed-rm" data-rm="${i}" aria-label="Variantı sil" title="Variantı sil"><svg class="ei" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>` : ''}</div>`).join('')}</div>
       ${rows.length < MAX ? '<button class="btn sm ed-add" id="addo">Variant əlavə et</button>' : ''}`;
     }
     const old = $('.qed-b', m), top = old ? old.scrollTop : 0;
@@ -656,8 +653,8 @@ function editor(q, tid) {
       ${kindBar}
       <label class="f">Sual mətni<textarea id="eq" rows="4">${esc(qText)}</textarea></label>
       <div class="f">Sualın şəkli</div>
-      <div class="ed-imgs">${imgs.map((s, i) => `<figure><img src="${enc(s)}" alt="Sual şəkli"><figcaption><label class="btn sm">Dəyiş<input type="file" accept="image/*" data-up="${i}" hidden></label><button type="button" class="btn sm dng" data-ir="${i}">Sil</button></figcaption></figure>`).join('')}
-      <label class="btn sm ed-up">Şəkil yüklə<input type="file" accept="image/*" data-up="${imgs.length}" hidden></label></div>
+      <div class="ed-imgs">${imgs.map((s, i) => `<figure><img src="${enc(s)}" alt="Sual şəkli"><figcaption><label class="btn sm"><svg class="ei" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 4v4h-4M20 15a8 8 0 0 1-14 3l-2-2M4 20v-4h4"/></svg><span>Dəyiş</span><input type="file" accept="image/*" data-up="${i}" hidden></label><button type="button" class="btn sm dng" data-ir="${i}"><svg class="ei" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg><span>Sil</span></button></figcaption></figure>`).join('')}
+      <label class="btn sm ed-up"><svg class="ei" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></svg><span>Şəkil yüklə</span><small>Qalereyadan və ya fayllardan seçin</small><input type="file" accept="image/*" data-up="${imgs.length}" hidden></label></div>
       ${midHtml}
       <div class="err" id="er" hidden></div>
       </div><div class="row end">
