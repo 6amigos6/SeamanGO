@@ -15,10 +15,10 @@
       icon: SVG('<path d="M20.2 14.6A8.4 8.4 0 0 1 9.4 3.8a8.4 8.4 0 1 0 10.8 10.8z"/>') },
     { id: 'blue', name: 'Blue', desc: 'Okean göyü', color: '#08182b',
       icon: SVG('<path d="M12 3.2c3.4 4 5.8 7 5.8 10.1a5.8 5.8 0 0 1-11.6 0C6.2 10.2 8.6 7.2 12 3.2z"/><path d="M9.3 13.8a2.8 2.8 0 0 0 2.1 2.5"/>') },
-    { id: 'sunset', name: 'Sunset', desc: 'Qızıl saat', color: '#ffb08a',
+    { id: 'sunset', name: 'Sunset', desc: 'Dəniz qürubu', color: '#2a1038',
       icon: SVG('<path d="M7 15a5 5 0 0 1 10 0M3 15h18M6 18.5h12M12 4v3M4.5 8.5l2 2M19.5 8.5l-2 2"/>') },
-    { id: 'aurora', name: 'Aurora', desc: 'Qütb işıqları', color: '#0b0820',
-      icon: SVG('<path d="M4 17c2-9 5-9 7-5s5 3 9-7M4 21c3-6 6-6 8-3s5 2 8-4"/>') },
+    { id: 'beacon', name: 'Beacon', desc: 'Mayak işığı', color: '#121722',
+      icon: SVG('<path d="M9.5 21l1-11h3l1 11M8 21h8M10 10V7l2-2 2 2v3M6.5 7L3 5.5M17.5 7L21 5.5"/>') },
     { id: 'sonar', name: 'Sonar', desc: 'Radar körpüsü', color: '#010d07',
       icon: SVG('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l6.4-6.4"/>') }
   ];

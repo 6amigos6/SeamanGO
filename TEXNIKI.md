@@ -57,7 +57,7 @@ Bağlı (“Yenilənir”) bölməyə basanda və bütün qısa bildirişlər (t
 Saytın altındakı **GASHAM ORUJOV** yaşıl terminal üslubunda sadə glitch effektidir (qısa dilim sürüşməsi + yanıb-sönən kursor; `prefers-reduced-motion` olduqda dayanır).
 
 ## Tema
-Sağ yuxarıdakı düymə ilə **Day / Night / Blue / Sunset / Aurora / Sonar** seçilir (admin paneldə də var). Seçim brauzerdə yadda qalır, səhifə açılanda “yanıb-sönmə” olmur. Rənglər `css/style.css`-in əvvəlindəki tema dəyişənlərindədir; yeni tema əlavə etmək üçün `js/theme.js` və həmin dəyişən blokunu çoxaltmaq kifayətdir.
+Sağ yuxarıdakı düymə ilə **Day / Night / Blue / Sunset / Beacon / Sonar** seçilir (admin paneldə də var). Seçim brauzerdə yadda qalır, səhifə açılanda “yanıb-sönmə” olmur. Rənglər `css/style.css`-in əvvəlindəki tema dəyişənlərindədir; yeni tema əlavə etmək üçün `js/theme.js` və həmin dəyişən blokunu çoxaltmaq kifayətdir.
 
 ## Statistika (admin paneldə “Statistika” bölməsi)
 - **İndi saytda**: hazırda aktiv ziyarətçilərin sayı və siyahısı (təsadüfi kod, cihaz/brauzer, hazırda baxdığı bölmə/fənn, saytda qalma müddəti). Şəxsi məlumat (ad, IP) yığılmır.
